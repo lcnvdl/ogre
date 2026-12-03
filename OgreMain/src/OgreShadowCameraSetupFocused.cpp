@@ -105,8 +105,12 @@ namespace Ogre
         else
         {
             // For directional lights, all we care about is projecting the receivers
-            // backwards towards the light, clipped by the camera region
-            mBodyB.clip(receiverBB.intersection(sceneBB));
+            // backwards towards the light, clipped by the camera region.
+            // Argon: clip with the receivers only, not with the caster bounds (sceneBB). A visible
+            // receiver outside the casters' box (a floor that casts no shadow) fell beyond the depth
+            // range of the map and compared as shadowed against the cleared texels. Casters nearer the
+            // light than bodyB are kept by depth clamping or by the extrusion below.
+            mBodyB.clip(receiverBB);
 
             // Also clip based on shadow far distance if appropriate
             Real farDist = light.getShadowFarDistance();
