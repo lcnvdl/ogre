@@ -13,6 +13,7 @@
 #include "OgreTerrainQuadTreeNode.h"
 #include "OgreTerrainAutoUpdateLod.h"
 #include "OgreTerrainGroup.h"
+#include "OgreParticleCollisionAffector.h"
 %}
 
 %include std_string.i
@@ -54,6 +55,10 @@
 %ignore Ogre::TerrainGroup::rayIntersects;
 %ignore Ogre::TerrainGroup::getTerrainIterator; // deprecated
 %include "OgreTerrainGroup.h"
+
+%ignore Ogre::ParticleCollisionAffector::_addTerrain;
+%ignore Ogre::ParticleCollisionAffector::_removeTerrain;
+%include "OgreParticleCollisionAffector.h"
 
 %include "OgreTerrainLodManager.h"
 %include "OgreTerrainPrerequisites.h"

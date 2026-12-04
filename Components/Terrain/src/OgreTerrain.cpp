@@ -26,6 +26,7 @@ THE SOFTWARE.
 -----------------------------------------------------------------------------
 */
 #include "OgreTerrain.h"
+#include "OgreParticleCollisionAffector.h"
 #include "OgreShaderGenerator.h"
 #include "OgreTerrainQuadTreeNode.h"
 #include "OgreStreamSerialiser.h"
@@ -203,10 +204,12 @@ namespace Ogre
         mMaterialName = "OgreTerrain/" + StringConverter::toString(FastHash((const char*)&pTerrain, sizeof(Terrain*)));
 
         memset(mNeighbours, 0, sizeof(Terrain*) * NEIGHBOUR_COUNT);
+        ParticleCollisionAffector::_addTerrain(this);
     }
     //---------------------------------------------------------------------
     Terrain::~Terrain()
     {
+        ParticleCollisionAffector::_removeTerrain(this);
         mDerivedUpdatePendingMask = 0;
         waitForDerivedProcesses();
         removeFromNeighbours();
