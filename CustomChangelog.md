@@ -129,6 +129,11 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - `PSSMShadowCameraSetup::create()` devuelve un `ShadowCameraSetupPtr`, y en C# no había forma de llegar a `calculateSplitPoints`, `setOptimalAdjustFactor` o `setSplitPadding` (el constructor del wrapper es `internal`). Un `%extend` agrega `asPSSM()`, un `dynamic_cast` que devuelve un wrapper sin dueño (el `ShadowCameraSetupPtr` mantiene vivo el objeto) o `null`.
 - Solo cambia el wrapper SWIG. Lo usa Argon para configurar las sombras en cascada de las luces direccionales. Linux y Android sin recompilar todavía.
 
+### Bindings: generador de materiales del terreno y cortes del RTSS (`OgreTerrain.i`, `OgreRTShader.i`)
+- `OgreTerrain.i`: `SHARED_PTR(TerrainMaterialGenerator)` (antes `getDefaultMaterialGenerator` devolvía un puntero opaco) y un `%extend` con `TerrainMaterialGenerator::Profile::asSM2Profile()`, un `dynamic_cast` que devuelve `null` para otros perfiles. Con eso Argon llama a `SM2Profile::setReceiveDynamicShadowsPSSM` para que el terreno reciba las cascadas, como en los samples de Ogre.
+- `OgreRTShader.i`: `SubRenderState::setParameter(name, std::vector<Real>)`, que envuelve el vector en un `Any`: desde C# no se puede armar un `Any` con un vector, y `SRS_SHADOW_MAPPING` recibe así sus `split_points`.
+- Solo cambian los wrappers SWIG. Lo usa Argon para las sombras integradas del RTSS. Compilado en Linux; Android y Windows sin recompilar todavía.
+
 ### Media: `texture2DLod` en GLSL 1.10 con Mesa (`Media/Main/GLSL_GL3Support.glsl`)
 - Los shaders sin `#version` se compilan como GLSL 1.10, donde `texture2DLod`/`textureCubeLod` no existen en un fragment shader. El driver de NVIDIA los acepta igual, pero Mesa (Intel, AMD, `llvmpipe`) no compila el shader. Para los fragment shaders de GL de escritorio con `__VERSION__ < 130` se habilita `GL_ARB_shader_texture_lod`, que las agrega. GLES y Vulkan no cambian.
 - Probado en Linux con `llvmpipe` (Docker con Xvfb) y con NVIDIA (2026-11-27). Lo usa Argon en su material estándar, la UI y los post-efectos.

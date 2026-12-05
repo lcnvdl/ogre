@@ -26,8 +26,16 @@
 #define __forceinline
 
 %ignore Ogre::TerrainMaterialGenerator::setActiveProfile;
+SHARED_PTR(TerrainMaterialGenerator);
 %include "OgreTerrainMaterialGenerator.h"
 %include "OgreTerrainMaterialGeneratorA.h"
+// getActiveProfile returns the base Profile: this downcast lets bindings reach the SM2Profile settings
+// (setReceiveDynamicShadowsPSSM). It returns null for other profiles.
+%extend Ogre::TerrainMaterialGenerator::Profile {
+    Ogre::TerrainMaterialGeneratorA::SM2Profile* asSM2Profile() {
+        return dynamic_cast<Ogre::TerrainMaterialGeneratorA::SM2Profile*>($self);
+    }
+}
 
 %include "OgreTerrainLayerBlendMap.h"
 %include "OgreTerrainQuadTreeNode.h"

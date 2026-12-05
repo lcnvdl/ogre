@@ -15,6 +15,13 @@
 %include "OgreShaderPrerequisites.h"
 %include "OgreShaderScriptTranslator.h"
 %include "OgreShaderSubRenderState.h"
+// The bindings cannot build an Any that holds a vector, so the split points of SRS_SHADOW_MAPPING
+// ("split_points", as in PSSMShadowCameraSetup::getSplitPoints) get their own overload.
+%extend Ogre::RTShader::SubRenderState {
+    void setParameter(const Ogre::String& name, const std::vector<Ogre::Real>& value) {
+        $self->setParameter(name, Ogre::Any(value));
+    }
+}
 %include "OgreShaderProgramWriter.h"
 %ignore Ogre::RTShader::ShaderGenerator::getRenderState(const String&, const String&, unsigned short);
 %ignore Ogre::RTShader::ShaderGenerator::createShaderBasedTechnique(const String&, const String&, const String&);
