@@ -28,7 +28,10 @@ THE SOFTWARE.
 #include <OgreRenderTexture.h>
 #include <OgreRenderTargetListener.h>
 #include <OgreCompositorInstance.h>
+#include <OgreHardwareOcclusionQuery.h>
 #include <OgrePlane.h>
+#include <OgreRenderObjectListener.h>
+#include <OgreRenderQueueListener.h>
 
 #include <map>
 
@@ -38,6 +41,8 @@ namespace OgreWater
 		: public Ogre::RenderTargetListener
 		, public Ogre::CompositorInstance::Listener
 		, public Ogre::RenderQueue::RenderableListener
+		, public Ogre::RenderObjectListener
+		, public Ogre::RenderQueueListener
 	{
 	public:
 		Water(Ogre::RenderWindow * window, Ogre::SceneManager * sceneMgr, Ogre::Camera * camera);
@@ -71,6 +76,10 @@ namespace OgreWater
 		void notifyMaterialRender(Ogre::uint32 pass_id, Ogre::MaterialPtr &mat);
 		// Ogre::RenderQueue::RenderableListener
 		bool renderableQueued(Ogre::Renderable *rend, Ogre::uint8 groupID, Ogre::ushort priority, Ogre::Technique **ppTech, Ogre::RenderQueue *pQueue);
+		// Ogre::RenderObjectListener
+		void notifyRenderSingleObject(Ogre::Renderable *rend, const Ogre::Pass *pass, const Ogre::AutoParamDataSource *source, const Ogre::LightList *pLightList, bool suppressRenderStateChanges);
+		// Ogre::RenderQueueListener
+		void renderQueueEnded(Ogre::uint8 queueGroupId, const Ogre::String &cameraName, bool &repeatThisInvocation);
 
 	private:
 		void createWaterDust();
@@ -80,6 +89,9 @@ namespace OgreWater
 		void destroyAirBubbles();
 
 		void updateRefractionMatrices();
+
+		bool isWaterRenderable(Ogre::Renderable * renderable);
+		void updateRenderTargetsActivity();
 
 		Ogre::RenderWindow * mWindow;
 		Ogre::SceneManager * mSceneMgr;
@@ -142,6 +154,16 @@ namespace OgreWater
 
 		bool mWaterDustEnabled;
 		bool mAirBubblesEnabled;
+
+		// Counts the fragments of the water that the main camera draws, so the reflection and the refraction are only
+		// rendered while some water is on screen. Its result arrives a frame or two later.
+		Ogre::HardwareOcclusionQuery * mVisibilityQuery;
+		Ogre::Pass * mVisibilityQueryPass;
+		bool mVisibilityQueryPending;
+		bool mWaterDrawnInQueue;
+		bool mWaterDrawnSinceUpdate;
+		bool mInVisibilityQuery;
+		bool mWaterVisible;
 
 		Ogre::Affine3 aboveSurfaceRefractionMatrix;
 		Ogre::Affine3 belowSurfaceRefractionMatrix;

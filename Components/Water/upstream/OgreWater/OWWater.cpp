@@ -57,6 +57,13 @@ namespace OgreWater
 		, mSceneDepthCamera(0)
 		, mWaterFogCompositorInstance(0)
 		, mCompositorViewport(0)
+		, mVisibilityQuery(0)
+		, mVisibilityQueryPass(0)
+		, mVisibilityQueryPending(false)
+		, mWaterDrawnInQueue(false)
+		, mWaterDrawnSinceUpdate(false)
+		, mInVisibilityQuery(false)
+		, mWaterVisible(true)
 	{
 		mWaterFogColor = Ogre::Vector4(0.0, 0.0, 0.0, 1.0);
 		mMaterialVariables = Ogre::Vector4(
@@ -77,6 +84,14 @@ namespace OgreWater
 		if (mSceneMgr->getRenderQueue()->getRenderableListener() == this)
 		{
 			mSceneMgr->getRenderQueue()->setRenderableListener(0);
+		}
+
+		mSceneMgr->removeRenderObjectListener(this);
+		mSceneMgr->removeRenderQueueListener(this);
+		if (mVisibilityQuery)
+		{
+			Ogre::Root::getSingleton().getRenderSystem()->destroyHardwareOcclusionQuery(mVisibilityQuery);
+			Ogre::MaterialManager::getSingleton().remove("OgreWater/VisibilityQuery");
 		}
 
 		if (mWaterFogCompositorInstance)
@@ -232,6 +247,9 @@ namespace OgreWater
 		reflectionViewport->setClearEveryFrame(true);
 		reflectionViewport->setBackgroundColour(Ogre::ColourValue(0.0, 0.0, 0.0, 0.0));
 		reflectionViewport->setOverlaysEnabled(false);
+		// The shadow maps are already rendered for the main camera: with shadows on, each of these cameras would render
+		// them again (all the cascades, the cached one included) instead of using them.
+		reflectionViewport->setShadowsEnabled(false);
 
 		// Reflection depth
 
@@ -249,6 +267,7 @@ namespace OgreWater
 		reflectionDepthViewport->setClearEveryFrame(true);
 		reflectionDepthViewport->setBackgroundColour(Ogre::ColourValue(0.0, 0.0, 0.0, 0.0));
 		reflectionDepthViewport->setOverlaysEnabled(false);
+		reflectionDepthViewport->setShadowsEnabled(false);
 		reflectionDepthViewport->setSkiesEnabled(false);
 
 		// Refraction
@@ -266,6 +285,7 @@ namespace OgreWater
 		refractionViewport->setClearEveryFrame(true);
 		refractionViewport->setBackgroundColour(Ogre::ColourValue(0.0, 0.0, 0.0, 0.0));
 		refractionViewport->setOverlaysEnabled(false);
+		refractionViewport->setShadowsEnabled(false);
 		refractionViewport->setSkiesEnabled(false);
 
 		// Refraction depth
@@ -283,6 +303,7 @@ namespace OgreWater
 		refractionDepthViewport->setClearEveryFrame(true);
 		refractionDepthViewport->setBackgroundColour(Ogre::ColourValue(0.0, 0.0, 0.0, 0.0));
 		refractionDepthViewport->setOverlaysEnabled(false);
+		refractionDepthViewport->setShadowsEnabled(false);
 		refractionDepthViewport->setSkiesEnabled(false);
 
 		// Scene depth (later used for full-screen under-water fog)
@@ -299,6 +320,7 @@ namespace OgreWater
 		sceneDepthViewport->setClearEveryFrame(true);
 		sceneDepthViewport->setBackgroundColour(Ogre::ColourValue(0.0, 0.0, 0.0, 0.0));
 		sceneDepthViewport->setOverlaysEnabled(false);
+		sceneDepthViewport->setShadowsEnabled(false);
 		sceneDepthViewport->setSkiesEnabled(false);
 
 		// Manually load depth pass
@@ -347,6 +369,19 @@ namespace OgreWater
 		mWaterFogCompositorInstance->addListener(this);
 
 		mSceneMgr->getRenderQueue()->setRenderableListener(this);
+
+		if (!mVisibilityQuery)
+		{
+			mVisibilityQuery = Ogre::Root::getSingleton().getRenderSystem()->createHardwareOcclusionQuery();
+			Ogre::MaterialPtr visibilityQueryMaterial = depthMaterial->clone("OgreWater/VisibilityQuery");
+			mVisibilityQueryPass = visibilityQueryMaterial->getTechnique(0)->getPass(0);
+			mVisibilityQueryPass->setColourWriteEnabled(false);
+			mVisibilityQueryPass->setDepthWriteEnabled(false);
+			mVisibilityQueryPass->setAlphaRejectSettings(Ogre::CMPF_ALWAYS_PASS, 0);
+			visibilityQueryMaterial->load();
+			mSceneMgr->addRenderObjectListener(this);
+			mSceneMgr->addRenderQueueListener(this);
+		}
 
 		updateRefractionMatrices();
 	}
@@ -476,6 +511,79 @@ namespace OgreWater
 		background.a = 0.0;
 		mReflectionCamera->getViewport()->setBackgroundColour(background);
 		mRefractionCamera->getViewport()->setBackgroundColour(background);
+
+		updateRenderTargetsActivity();
+	}
+
+	bool Water::isWaterRenderable(Ogre::Renderable * renderable)
+	{
+		for (unsigned int i = 0; i < mWaterPlaneEntity->getNumSubEntities(); i++)
+		{
+			if (mWaterPlaneEntity->getSubEntity(i) == renderable)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Below the surface everything is rendered as before. Above it, the scene depth only feeds the under-water fog, and
+	// the other four textures wait until some fragment of the water passes the depth test of the main camera: a frame
+	// or two after it comes into view they still show what they had when it left.
+	void Water::updateRenderTargetsActivity()
+	{
+		if (mVisibilityQueryPending && !mVisibilityQuery->isStillOutstanding())
+		{
+			unsigned int visibleFragments = 0;
+			mVisibilityQuery->pullOcclusionQuery(&visibleFragments);
+			mVisibilityQueryPending = false;
+			mWaterVisible = visibleFragments > 0;
+		}
+		else if (!mVisibilityQueryPending && !mWaterDrawnSinceUpdate)
+		{
+			mWaterVisible = false;
+		}
+		mWaterDrawnSinceUpdate = false;
+
+		bool surfaceTexturesActive = mWaterVisible || !mAboveSurface;
+		mReflectionTexture->setActive(surfaceTexturesActive);
+		mReflectionDepthTexture->setActive(surfaceTexturesActive);
+		mRefractionTexture->setActive(surfaceTexturesActive);
+		mRefractionDepthTexture->setActive(surfaceTexturesActive);
+		mSceneDepthTexture->setActive(!mAboveSurface);
+	}
+
+	void Water::notifyRenderSingleObject(Ogre::Renderable *rend, const Ogre::Pass *pass, const Ogre::AutoParamDataSource *source, const Ogre::LightList *pLightList, bool suppressRenderStateChanges)
+	{
+		if (!mInVisibilityQuery && source->getCurrentCamera() == mCamera && isWaterRenderable(rend))
+		{
+			mWaterDrawnInQueue = true;
+			mWaterDrawnSinceUpdate = true;
+		}
+	}
+
+	// The water is opaque, so it can be drawn before what hides it. Once its queue group is done the depth of the scene
+	// is complete: the query draws it again there, without writing color or depth.
+	void Water::renderQueueEnded(Ogre::uint8 queueGroupId, const Ogre::String &cameraName, bool &repeatThisInvocation)
+	{
+		if (!mWaterDrawnInQueue)
+		{
+			return;
+		}
+		mWaterDrawnInQueue = false;
+		if (mVisibilityQueryPending)
+		{
+			return;
+		}
+		mInVisibilityQuery = true;
+		mVisibilityQuery->beginOcclusionQuery();
+		for (unsigned int i = 0; i < mWaterPlaneEntity->getNumSubEntities(); i++)
+		{
+			mSceneMgr->_injectRenderWithPass(mVisibilityQueryPass, mWaterPlaneEntity->getSubEntity(i), false);
+		}
+		mVisibilityQuery->endOcclusionQuery();
+		mInVisibilityQuery = false;
+		mVisibilityQueryPending = true;
 	}
 
 	Ogre::Vector4 Water::getWaterFogColor()
