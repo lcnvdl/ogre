@@ -1,0 +1,33 @@
+#define USE_OGRE_FROM_FUTURE
+#include <OgreUnifiedShader.h>
+
+SAMPLER2D(texMap, 0);
+
+uniform vec4 fogColour;
+uniform vec4 fogParams;
+
+#ifdef ALPHA_TEST
+// 1 for geometry fading in with distance, so its dither pattern complements the one fading out
+uniform float ditherInvert;
+#include "Dither_fp.glsl"
+#endif
+
+MAIN_PARAMETERS
+IN(vec4 oUV, TEXCOORD0)
+IN(vec4 oColour, COLOR)
+IN(float oFogCoord, FOG)
+MAIN_DECLARATION
+{
+    gl_FragColor = texture2D(texMap, oUV.xy);
+#ifdef ALPHA_TEST
+    // distance fades use screen-door transparency, so fading geometry needs no blending or sorting
+    float threshold = pgDitherThreshold(gl_FragCoord.xy, ditherInvert);
+    if(gl_FragColor.a < 0.5 || oColour.a <= threshold)
+        discard;
+#endif
+    gl_FragColor *= saturate(oColour);
+#ifdef USE_FOG
+    float fogf = saturate((fogParams.z - abs(oFogCoord)) * fogParams.w);
+    gl_FragColor.rgb = mix(fogColour.rgb, gl_FragColor.rgb, fogf);
+#endif
+}
