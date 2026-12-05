@@ -1,6 +1,8 @@
 #include <OgreUnifiedShader.h>
 
 uniform mat4 worldViewProj;
+// diffuse colour of the material, so untextured materials keep their colour
+uniform vec4 matDiffuse;
 
 #ifdef LIGHTING
 uniform vec4 objSpaceLight;
@@ -55,6 +57,8 @@ MAIN_DECLARATION
     oColour = vec4(1.0, 1.0, 1.0, 1.0);
 #   endif
 #endif
+
+    oColour *= matDiffuse;
 
 #ifdef FADE
     //Fade out in the distance

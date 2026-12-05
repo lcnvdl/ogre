@@ -81,6 +81,11 @@ namespace Forests
    protected :
       virtual void _updateShaders();
 
+      /** Takes the colour of untextured materials into the batch shaders: binds matDiffuse to the
+          diffuse colour of the pass and gives a white texture to passes without texture units,
+          since Default_fp always samples texMap. */
+      static void _setupMaterialColour(Ogre::Pass *pass, const Ogre::GpuProgramParametersSharedPtr &params);
+
    private:
       static Ogre::String getUniqueID(const Ogre::String &prefix)
       {

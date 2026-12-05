@@ -193,6 +193,7 @@ void WindBatchPage::_updateShaders()
 
 						params->setNamedConstantFromTime("time", 1);
                         params->setNamedAutoConstant("worldViewProj", GpuProgramParameters::ACT_WORLDVIEWPROJ_MATRIX);
+						_setupMaterialColour(pass, params);
 
 						if (m_bFadeEnabled)
                   {

@@ -65,22 +65,10 @@ ImpostorPage::~ImpostorPage()
       ++iter;
    }
 
-   if (--s_nSelfInstances == 0 && m_pPagedGeom)
+   if (--s_nSelfInstances == 0 && m_pSceneMgr)
    {
-      if (m_pPagedGeom->getSceneNode())
-      {
-         m_pPagedGeom->getSceneNode()->removeAndDestroyChild("ImpostorPage::renderNode");
-         m_pPagedGeom->getSceneNode()->removeAndDestroyChild("ImpostorPage::cameraNode");
-      }
-      else if (m_pSceneMgr)
-      {
-         m_pSceneMgr->destroySceneNode("ImpostorPage::renderNode");
-         m_pSceneMgr->destroySceneNode("ImpostorPage::cameraNode");
-      }
-      else
-      {
-         assert(false && "Who must delete scene node???");
-      }
+      m_pSceneMgr->destroySceneNode("ImpostorPage::renderNode");
+      m_pSceneMgr->destroySceneNode("ImpostorPage::cameraNode");
 
       ResourceGroupManager::getSingleton().destroyResourceGroup("Impostors");
    }
@@ -97,9 +85,10 @@ void ImpostorPage::init(PagedGeometry *geom, const Ogre::Any &data)
 		
 	if (s_nSelfInstances == 1)  // first instance
    {
-		// Set up a single instance of a scene node which will be used when rendering impostor textures
-		geom->getSceneNode()->createChildSceneNode("ImpostorPage::renderNode");
-		geom->getSceneNode()->createChildSceneNode("ImpostorPage::cameraNode");
+		// Set up a single instance of a scene node which will be used when rendering impostor textures.
+		// They hang from the root: the first PagedGeometry can be destroyed while others still use them.
+		m_pSceneMgr->getRootSceneNode()->createChildSceneNode("ImpostorPage::renderNode");
+		m_pSceneMgr->getRootSceneNode()->createChildSceneNode("ImpostorPage::cameraNode");
       ResourceGroupManager::getSingleton().createResourceGroup("Impostors");
 	}
 }

@@ -22,6 +22,8 @@ Permission is granted to anyone to use this software for any purpose, including 
 #include <OgreHighLevelGpuProgramManager.h>
 #include <OgreLogManager.h>
 #include <OgreTechnique.h>
+#include <OgreTextureManager.h>
+#include <OgreTextureUnitState.h>
 
 #include "BatchPage.h"
 #include "BatchedGeometry.h"
@@ -170,6 +172,25 @@ void BatchPage::setFade(bool enabled, Real visibleDist, Real invisibleDist)
 
 //-----------------------------------------------------------------------------
 ///
+void BatchPage::_setupMaterialColour(Pass *pass, const GpuProgramParametersSharedPtr &params)
+{
+	params->setNamedAutoConstant("matDiffuse", GpuProgramParameters::ACT_SURFACE_DIFFUSE_COLOUR);
+	if (pass->getNumTextureUnitStates() > 0)
+		return;
+
+	static const String whiteTextureName = "PagedGeometry/White";
+	TexturePtr whiteTexture = TextureManager::getSingleton().getByName(whiteTextureName, ResourceGroupManager::INTERNAL_RESOURCE_GROUP_NAME);
+	if (!whiteTexture)
+	{
+		Image white(PF_BYTE_RGBA, 1, 1);
+		white.setTo(ColourValue::White);
+		whiteTexture = TextureManager::getSingleton().loadImage(whiteTextureName, ResourceGroupManager::INTERNAL_RESOURCE_GROUP_NAME, white);
+	}
+	pass->createTextureUnitState()->setTexture(whiteTexture);
+}
+
+//-----------------------------------------------------------------------------
+///
 void BatchPage::_updateShaders()
 {
 	if (!m_bShadersSupported)
@@ -302,6 +323,7 @@ void BatchPage::_updateShaders()
 						}
 
                         params->setNamedAutoConstant("worldViewProj", GpuProgramParameters::ACT_WORLDVIEWPROJ_MATRIX);
+						_setupMaterialColour(pass, params);
 
 						if (m_bFadeEnabled)
 						{
