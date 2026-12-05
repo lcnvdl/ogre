@@ -469,6 +469,13 @@ namespace OgreWater
 			mWaterPlaneEntity->getSubEntity(i)->setCustomParameter(0, mWaterFogColor);
 			mWaterPlaneEntity->getSubEntity(i)->setCustomParameter(1, mMaterialVariables);
 		}
+
+		// Without a sky, the background of the camera is the sky: the reflection and the refraction clear to it. The
+		// alpha stays 0, which the water shader reads as nothing rendered there.
+		Ogre::ColourValue background = mCamera->getViewport()->getBackgroundColour();
+		background.a = 0.0;
+		mReflectionCamera->getViewport()->setBackgroundColour(background);
+		mRefractionCamera->getViewport()->setBackgroundColour(background);
 	}
 
 	Ogre::Vector4 Water::getWaterFogColor()
@@ -555,35 +562,16 @@ namespace OgreWater
 		}
 	}
 
-	/*
+	// Back to the state of the main render once each of our render targets is done: a compositor chain of the camera
+	// renders the scene in its own preRenderTargetUpdate on the window, which can run before ours.
 	void Water::postRenderTargetUpdate(const Ogre::RenderTargetEvent &evt)
 	{
-	Ogre::RenderTarget * target = evt.source;
-
-	mInRenderTextureUpdate = false;
-
-	if (target == mReflectionTexture ||
-	target == mReflectionDepthTexture ||
-	target == mRefractionTexture ||
-	target == mRefractionDepthTexture)
-	{
-
-	mWaterPlaneEntity->setVisible(true);
+		mWaterPlaneEntity->setVisible(true);
+		mInDepthPass = false;
+		mInReflectionTextureUpdate = false;
+		mInRefractionTextureUpdate = false;
+		mInRenderTextureUpdate = false;
 	}
-
-	if (target == mReflectionDepthTexture ||
-	target == mRefractionDepthTexture ||
-	target == mSceneDepthTexture)
-	{
-	mInDepthPass = false;
-	}
-
-	if (target == mRefractionTexture)
-	{
-	mInRefractionTextureUpdate = false;
-	}
-	}
-	*/
 
 	void Water::notifyMaterialRender(Ogre::uint32 pass_id, Ogre::MaterialPtr &mat)
 	{

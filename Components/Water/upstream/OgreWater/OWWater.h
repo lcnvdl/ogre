@@ -66,7 +66,7 @@ namespace OgreWater
 	protected:
 		// Ogre::RenderTargetListener
 		void preRenderTargetUpdate(const Ogre::RenderTargetEvent &evt);
-		//void postRenderTargetUpdate(const Ogre::RenderTargetEvent &evt);
+		void postRenderTargetUpdate(const Ogre::RenderTargetEvent &evt);
 		// Ogre::CompositorInstance::Listener
 		void notifyMaterialRender(Ogre::uint32 pass_id, Ogre::MaterialPtr &mat);
 		// Ogre::RenderQueue::RenderableListener
