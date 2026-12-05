@@ -122,5 +122,13 @@ PROBLEMAS QUE APARECIERON (y su solucion)
 - "Cannot locate a resource group called 'Essential'": faltaba bin/Debug/net8.0/Media.
   OgreMedia no lo copia el build sino ArgonBats/Ogre/ExportDependencies.sh, que Build.sh
   llama al final (igual que Build.bat en Windows).
+- Segfault en Root::startRendering desde el primer frame (cualquier juego): el build habia
+  enlazado un FreeType estatico que compilo Ogre en build/Dependencies (2.14.3) en lugar del
+  del sistema, y libOgreOverlay se caia. Comprobar con
+    ldd build/dist/Release/lib/libOgreOverlay.so.14.6 | grep freetype
+  (tiene que aparecer libfreetype.so.6 del sistema). Si no aparece, reconfigurar con
+    cmake -S . -B build -DFREETYPE_LIBRARY_RELEASE=/usr/lib/x86_64-linux-gnu/libfreetype.so \
+      -DFREETYPE_INCLUDE_DIR_ft2build=/usr/include/freetype2 -DFREETYPE_INCLUDE_DIR_freetype2=/usr/include/freetype2
+  y volver a compilar.
 - Depurador de Lua: lua-debug 2.3.0 necesita glibc 2.38 (Ubuntu 22.04 trae 2.35). Argon lo
   informa en la consola y sigue. Ver Docs/Transitorios/pending_linux.md de Argon.

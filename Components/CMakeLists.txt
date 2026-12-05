@@ -36,6 +36,14 @@ if (OGRE_BUILD_COMPONENT_TERRAIN)
   add_subdirectory(Terrain)
 endif ()
 
+if (OGRE_BUILD_COMPONENT_PAGEDGEOMETRY)
+  add_subdirectory(PagedGeometry)
+endif ()
+
+if (OGRE_BUILD_COMPONENT_WATER)
+  add_subdirectory(Water)
+endif ()
+
 if (OGRE_BUILD_COMPONENT_RTSHADERSYSTEM)
 	add_subdirectory(RTShaderSystem)
 endif ()

@@ -67,7 +67,7 @@ material OgreWater/PostProcessingFog
 
 			texture_unit SceneDepthTexture
 			{
-				texture SceneDepthTexture
+				texture SceneDepthTexture 2d 0 PF_FLOAT32_R
 				tex_address_mode mirror
 				filtering linear linear linear
 			}

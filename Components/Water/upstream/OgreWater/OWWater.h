@@ -131,6 +131,7 @@ namespace OgreWater
 		bool mInRefractionTextureUpdate;
 
 		Ogre::CompositorInstance * mWaterFogCompositorInstance;
+		Ogre::Viewport * mCompositorViewport;
 		Ogre::ParticleSystem * mWaterDustParticleSystem;
 		Ogre::SceneNode * mWaterDustSceneNode;
 		Ogre::ParticleSystem * mAirBubblesParticleSystem;

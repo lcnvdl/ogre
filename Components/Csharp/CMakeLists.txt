@@ -61,6 +61,22 @@ if(OGRE_BUILD_COMPONENT_TERRAIN)
     list(APPEND SWIG_COMPONENT_LIBRARIES "OgreTerrain")
 endif()
 
+if(OGRE_BUILD_COMPONENT_PAGEDGEOMETRY)
+    include_directories("${PROJECT_SOURCE_DIR}/Components/Terrain/include"
+        "${PROJECT_SOURCE_DIR}/Components/PagedGeometry/upstream/include"
+        "${PROJECT_BINARY_DIR}/Components/PagedGeometry/include")
+	set_source_files_properties(../PagedGeometry/include/OgrePagedGeometry.i PROPERTIES CPLUSPLUS ON)
+	list(APPEND SWIG_INPUT_MODULES ../PagedGeometry/include/OgrePagedGeometry.i)
+    list(APPEND SWIG_COMPONENT_LIBRARIES "OgrePagedGeometry")
+endif()
+
+if(OGRE_BUILD_COMPONENT_WATER)
+    include_directories("${PROJECT_SOURCE_DIR}/Components/Water/upstream/OgreWater")
+	set_source_files_properties(../Water/include/OgreWater.i PROPERTIES CPLUSPLUS ON)
+	list(APPEND SWIG_INPUT_MODULES ../Water/include/OgreWater.i)
+    list(APPEND SWIG_COMPONENT_LIBRARIES "OgreWater")
+endif()
+
 if(OGRE_BUILD_COMPONENT_BULLET)
     include_directories("${BULLET_INCLUDE_DIRS}")
     set_source_files_properties(../Bullet/include/OgreBullet.i PROPERTIES CPLUSPLUS ON)

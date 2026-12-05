@@ -44,6 +44,19 @@ namespace OgreWater
 		, mWaterDustEnabled(false)
 		, mAirBubblesEnabled(false)
 		, mWaterPlaneEntity(0)
+		, mWaterPlaneNode(0)
+		, mReflectionTexture(0)
+		, mReflectionDepthTexture(0)
+		, mRefractionTexture(0)
+		, mRefractionDepthTexture(0)
+		, mSceneDepthTexture(0)
+		, mReflectionCamera(0)
+		, mReflectionDepthCamera(0)
+		, mRefractionCamera(0)
+		, mRefractionDepthCamera(0)
+		, mSceneDepthCamera(0)
+		, mWaterFogCompositorInstance(0)
+		, mCompositorViewport(0)
 	{
 		mWaterFogColor = Ogre::Vector4(0.0, 0.0, 0.0, 1.0);
 		mMaterialVariables = Ogre::Vector4(
@@ -55,12 +68,58 @@ namespace OgreWater
 
 	Water::~Water()
 	{
-		mWindow->removeAllListeners();
-		mReflectionTexture->removeAllListeners();
-		mReflectionDepthTexture->removeAllListeners();
-		mRefractionTexture->removeAllListeners();
-		mRefractionDepthTexture->removeAllListeners();
-		mSceneDepthTexture->removeAllListeners();
+		// Only this listener: the window also has the compositor chains as listeners
+		mWindow->removeListener(this);
+
+		setWaterDustEnabled(false);
+		setAirBubblesEnabled(false);
+
+		if (mSceneMgr->getRenderQueue()->getRenderableListener() == this)
+		{
+			mSceneMgr->getRenderQueue()->setRenderableListener(0);
+		}
+
+		if (mWaterFogCompositorInstance)
+		{
+			mWaterFogCompositorInstance->removeListener(this);
+			Ogre::CompositorManager::getSingleton().removeCompositor(mCompositorViewport, "OgreWater/PostProcessingFog");
+		}
+
+		if (mWaterPlaneEntity)
+		{
+			mSceneMgr->destroyEntity(mWaterPlaneEntity);
+		}
+		if (mWaterPlaneNode)
+		{
+			mSceneMgr->destroySceneNode(mWaterPlaneNode);
+		}
+
+		for (CausticsMaterialMap::iterator iter = mCausticsMaterialMap.begin(); iter != mCausticsMaterialMap.end(); ++iter)
+		{
+			Ogre::MaterialManager::getSingleton().remove(iter->second);
+		}
+		mCausticsMaterialMap.clear();
+
+		// The water materials still reference the textures: unload them so that the render targets go away now
+		const char * textureNames[] = { "ReflectionTexture", "ReflectionDepthTexture", "RefractionTexture", "RefractionDepthTexture", "SceneDepthTexture" };
+		for (const char * textureName : textureNames)
+		{
+			Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().getByName(textureName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+			if (texture)
+			{
+				texture->unload();
+				Ogre::TextureManager::getSingleton().remove(texture);
+			}
+		}
+
+		Ogre::Camera * cameras[] = { mReflectionCamera, mReflectionDepthCamera, mRefractionCamera, mRefractionDepthCamera, mSceneDepthCamera };
+		for (Ogre::Camera * camera : cameras)
+		{
+			if (camera)
+			{
+				mSceneMgr->destroyCamera(camera);
+			}
+		}
 	}
 
 	void Water::createTextures()
@@ -124,6 +183,33 @@ namespace OgreWater
 			Ogre::TU_RENDERTARGET);
 
 		mSceneDepthTexture = sceneDepthTexture->getBuffer()->getRenderTarget();
+
+		// The materials keep the texture they resolved by name, which is gone if another Water existed before
+		const char * materialNames[] = { "OgreWater/Water/Above", "OgreWater/Water/Below", "OgreWater/PostProcessingFog" };
+		for (const char * materialName : materialNames)
+		{
+			Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName(materialName);
+			if (!material)
+			{
+				continue;
+			}
+			for (Ogre::Technique * technique : material->getTechniques())
+			{
+				for (Ogre::Pass * pass : technique->getPasses())
+				{
+					for (Ogre::TextureUnitState * textureUnit : pass->getTextureUnitStates())
+					{
+						const Ogre::String textureName = textureUnit->getTextureName();
+						if (textureName == "ReflectionTexture" || textureName == "ReflectionDepthTexture" ||
+							textureName == "RefractionTexture" || textureName == "RefractionDepthTexture" ||
+							textureName == "SceneDepthTexture")
+						{
+							textureUnit->setTextureName(textureName);
+						}
+					}
+				}
+			}
+		}
 	}
 
 	void Water::init()
@@ -256,7 +342,8 @@ namespace OgreWater
 		}
 
 		// Set up Compositor
-		mWaterFogCompositorInstance = Ogre::CompositorManager::getSingleton().addCompositor(mCamera->getViewport(), "OgreWater/PostProcessingFog");
+		mCompositorViewport = mCamera->getViewport();
+		mWaterFogCompositorInstance = Ogre::CompositorManager::getSingleton().addCompositor(mCompositorViewport, "OgreWater/PostProcessingFog");
 		mWaterFogCompositorInstance->addListener(this);
 
 		mSceneMgr->getRenderQueue()->setRenderableListener(this);
@@ -544,7 +631,7 @@ namespace OgreWater
 							if (iter == mCausticsMaterialMap.end())
 							{
 								// Couldn't find a caustics version of this material, create it
-								Ogre::MaterialPtr causticsMaterial = (**ppTech).getParent()->clone((**ppTech).getName() + "Caustics");
+								Ogre::MaterialPtr causticsMaterial = (**ppTech).getParent()->clone((**ppTech).getParent()->getName() + "Caustics");
 								tech = causticsMaterial->getBestTechnique();
 								Ogre::Pass * causticsPass = tech->createPass();
 								(*causticsPass) = (*(mCausticsTechnique->getPass(0)));
