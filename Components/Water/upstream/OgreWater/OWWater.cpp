@@ -146,7 +146,7 @@ namespace OgreWater
 			mWindow->getWidth(),
 			mWindow->getHeight(),
 			0,
-			Ogre::PF_R8G8B8A8,
+			Ogre::PF_FLOAT16_RGBA,
 			Ogre::TU_RENDERTARGET);
 
 		mReflectionTexture = reflectionTexture->getBuffer()->getRenderTarget();
@@ -170,7 +170,7 @@ namespace OgreWater
 			mWindow->getWidth(),
 			mWindow->getHeight(),
 			0,
-			Ogre::PF_R8G8B8A8,
+			Ogre::PF_FLOAT16_RGBA,
 			Ogre::TU_RENDERTARGET);
 
 		mRefractionTexture = refractionTexture->getBuffer()->getRenderTarget();
