@@ -401,9 +401,20 @@ void PagedGeometry::_addDetailLevel(GeometryPageManager *mgr, Real maxRange, Rea
 	managerList.push_back(mgr);
 }
 
+const char* PagedGeometry::getAlphaTestFragmentProgramName(FogMode fogMode)
+{
+	switch (fogMode)
+	{
+	case FOG_EXP: return "Default_AlphaTest_FogExp";
+	case FOG_EXP2: return "Default_AlphaTest_FogExp2";
+	case FOG_LINEAR: return "Default_AlphaTest";
+	default: return "Default_AlphaTest_NoFog";
+	}
+}
+
 const char* PagedGeometry::getFragmentProgramName() const
 {
-	return sceneMgr->getFogMode() != FOG_NONE ? "Default_AlphaTest" : "Default_AlphaTest_NoFog";
+	return getAlphaTestFragmentProgramName(sceneMgr->getFogMode());
 }
 
 const char* PagedGeometry::getFragmentProgramName(const Pass *pass, bool fading) const
@@ -412,7 +423,13 @@ const char* PagedGeometry::getFragmentProgramName(const Pass *pass, bool fading)
 		return getFragmentProgramName();
 
 	//Without discard, the GPU can reject hidden fragments before shading them
-	return sceneMgr->getFogMode() != FOG_NONE ? "Default" : "Default_NoFog";
+	switch (sceneMgr->getFogMode())
+	{
+	case FOG_EXP: return "Default_FogExp";
+	case FOG_EXP2: return "Default_FogExp2";
+	case FOG_LINEAR: return "Default";
+	default: return "Default_NoFog";
+	}
 }
 
 //-----------------------------------------------------------------------------

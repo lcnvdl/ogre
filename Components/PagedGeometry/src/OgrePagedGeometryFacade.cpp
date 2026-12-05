@@ -16,8 +16,9 @@ namespace Forests
     {
         Ogre::Real getTerrainGroupHeight(Ogre::Real x, Ogre::Real z, void* userData)
         {
+            // TerrainGroup heights are relative to its origin, PagedGeometry expects world heights
             Ogre::TerrainGroup* terrainGroup = static_cast<Ogre::TerrainGroup*>(userData);
-            return terrainGroup->getHeightAtWorldPosition(x, 0, z);
+            return terrainGroup->getOrigin().y + terrainGroup->getHeightAtWorldPosition(x, 0, z);
         }
     }
 

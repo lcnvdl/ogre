@@ -78,3 +78,47 @@ fragment_program Default_NoFog glsl glsles hlsl
 {
     source Default_fp.glsl
 }
+
+fragment_program Default_AlphaTest_FogExp glsl glsles hlsl
+{
+    source Default_fp.glsl
+    preprocessor_defines USE_FOG,ALPHA_TEST,FOG_TYPE=1
+    default_params
+    {
+        param_named_auto fogColour fog_colour
+        param_named_auto fogParams fog_params
+    }
+}
+
+fragment_program Default_AlphaTest_FogExp2 glsl glsles hlsl
+{
+    source Default_fp.glsl
+    preprocessor_defines USE_FOG,ALPHA_TEST,FOG_TYPE=2
+    default_params
+    {
+        param_named_auto fogColour fog_colour
+        param_named_auto fogParams fog_params
+    }
+}
+
+fragment_program Default_FogExp glsl glsles hlsl
+{
+    source Default_fp.glsl
+    preprocessor_defines USE_FOG,FOG_TYPE=1
+    default_params
+    {
+        param_named_auto fogColour fog_colour
+        param_named_auto fogParams fog_params
+    }
+}
+
+fragment_program Default_FogExp2 glsl glsles hlsl
+{
+    source Default_fp.glsl
+    preprocessor_defines USE_FOG,FOG_TYPE=2
+    default_params
+    {
+        param_named_auto fogColour fog_colour
+        param_named_auto fogParams fog_params
+    }
+}

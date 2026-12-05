@@ -24,6 +24,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 #include <OgreSceneNode.h>
 #include <OgreString.h>
 #include <OgreStringConverter.h>
+#include "PagedGeometry.h"
 #include <OgreHardwareBufferManager.h>
 #include <OgreHardwareBuffer.h>
 #include <OgreLogManager.h>
@@ -300,7 +301,7 @@ void StaticBillboardSet::setTextureStacksAndSlices(Ogre::uint16 stacks, Ogre::ui
 ///
 void StaticBillboardSet::prepareMaterial(const Ogre::MaterialPtr &material)
 {
-   const char* fragmentProgramName = mpSceneMgr->getFogMode() == FOG_NONE ? "Default_AlphaTest_NoFog" : "Default_AlphaTest";
+   const char* fragmentProgramName = PagedGeometry::getAlphaTestFragmentProgramName(mpSceneMgr->getFogMode());
 
    for (unsigned short t = 0; t < material->getNumTechniques(); ++t)
    {
@@ -361,7 +362,7 @@ MaterialPtr StaticBillboardSet::getFadeMaterial(const Ogre::MaterialPtr &protoMa
 
          GpuProgramParametersSharedPtr protoParams = pass->getVertexProgramParameters();
          pass->setVertexProgram(vertexProgram.substr(0, vertexProgram.size() - 3) + "Fade_vp");
-         pass->setFragmentProgram(mpSceneMgr->getFogMode() == FOG_NONE ? "Default_AlphaTest_NoFog" : "Default_AlphaTest");
+         pass->setFragmentProgram(PagedGeometry::getAlphaTestFragmentProgramName(mpSceneMgr->getFogMode()));
 
          GpuProgramParametersSharedPtr params = pass->getVertexProgramParameters();
          params->copyMatchingNamedConstantsFrom(*protoParams);

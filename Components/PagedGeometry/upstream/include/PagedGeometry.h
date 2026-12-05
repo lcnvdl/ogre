@@ -599,6 +599,8 @@ public:
 	const char* getFragmentProgramName() const;
 	/// The PagedGeometry pixel shader for the given pass. The alpha test is skipped for opaque, non fading passes
 	const char* getFragmentProgramName(const Ogre::Pass *pass, bool fading) const;
+	/// The PagedGeometry pixel shader with alpha test for a fog mode
+	static const char* getAlphaTestFragmentProgramName(Ogre::FogMode fogMode);
 
 	/**
 	\brief Sets the visibility flags used by all geometry managed by this instance.

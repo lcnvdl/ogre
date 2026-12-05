@@ -27,7 +27,18 @@ MAIN_DECLARATION
 #endif
     gl_FragColor *= saturate(oColour);
 #ifdef USE_FOG
-    float fogf = saturate((fogParams.z - abs(oFogCoord)) * fogParams.w);
-    gl_FragColor.rgb = mix(fogColour.rgb, gl_FragColor.rgb, fogf);
+    // FOG_TYPE as in FFPLib_Fog.glsl: 1 exponential, 2 exponential squared, otherwise linear.
+    // The exponential modes begin at the start distance and the alpha of the fog colour caps the fog amount.
+    float distance = abs(oFogCoord);
+#if FOG_TYPE == 1
+    float fogf = exp(-max(distance - fogParams.y, 0.0) * fogParams.x);
+#elif FOG_TYPE == 2
+    float fogExponent = max(distance - fogParams.y, 0.0) * fogParams.x;
+    float fogf = exp(-fogExponent * fogExponent);
+#else
+    float fogf = (fogParams.z - distance) * fogParams.w;
+#endif
+    float fogAmount = (1.0 - saturate(fogf)) * saturate(fogColour.a);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColour.rgb, fogAmount);
 #endif
 }
