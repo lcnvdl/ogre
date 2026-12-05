@@ -109,5 +109,18 @@ namespace Ogre
 
         texCam->getParentNode()->setPosition(pos);
         texCam->getParentNode()->setOrientation(rot);
+
+        // The shadow renderer culls the casters with its own camera, which covers twice the shadow far distance
+        // for every cascade, so each cascade drew the casters of all the others. That camera hangs from the same
+        // node, so giving it the box of the cascade culls each cascade to what it can draw.
+        if (auto cullCam = dynamic_cast<Camera*>(texCam->getCullingFrustum()))
+        {
+            cullCam->setCustomViewMatrix(false);
+            cullCam->setCustomProjectionMatrix(false);
+            cullCam->setProjectionType(PT_ORTHOGRAPHIC);
+            cullCam->setOrthoWindow(texCam->getOrthoWindowWidth(), texCam->getOrthoWindowHeight());
+            cullCam->setNearClipDistance(nearClip);
+            cullCam->setFarClipDistance(farClip);
+        }
     }
 }
