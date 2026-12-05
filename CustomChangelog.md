@@ -138,7 +138,7 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - Los cortes se copian al generar el material: hay que configurar las sombras antes de cargar el terreno. Sin cambios en headers ni en la API.
 
 ### Media: lector de sombras con el formato de Argon (`Media/RTShaderLib/SGXLib_IntegratedPSSM.glsl`)
-- En la rama sin `PSSM_SAMPLE_CMP` ni array texture, `SGX_ShadowPCF4` lee los mapas que escribe `Argon/ShadowCaster`: compara la `z/w` del receptor, sin remapear, contra el canal G, con un bias mínimo y un PCF bilineal de 2×2. Argon solo lo usa para el terreno. Es la misma copia que `OgreMedia/RTShaderLib` de Argon: `UpdateBinaries.bat` la copia del fork, así que el cambio tiene que estar acá.
+- En la rama sin `PSSM_SAMPLE_CMP` ni array texture, `SGX_ShadowPCF4` lee los mapas que escribe `Argon/ShadowCaster`: compara la `z/w` del receptor, sin remapear, contra el canal G, con un bias mínimo y un PCF bilineal de 2×2. Argon solo lo usa para el terreno. Un texel que ningún caster escribió (G ≥ 0,9999, el valor con que se limpia el mapa) cuenta como iluminado, igual que en `ShadowCascades.glsl` de Argon (2026-12-04). Es la misma copia que `OgreMedia/RTShaderLib` de Argon: `UpdateBinaries.bat` la copia del fork, así que el cambio tiene que estar acá.
 
 ### Main: recorte de casters por cascada PSSM (`OgreShadowCameraSetupPSSM.h/.cpp`, `OgreTextureShadowRenderer.cpp`)
 - La cámara de culling de cada mapa de sombra se armaba siempre con `mCullCameraSetup` (`DefaultShadowCameraSetup`): un cuadrado ortográfico de `2 × shadowFarDistance` alrededor de la cámara, igual para todas las cascadas. Cada cascada recorría y dibujaba todos los casters del área, aunque su tramo fuera mucho más chico.

@@ -90,10 +90,14 @@ void SGX_ShadowPCF4(in SAMPLER_TYPE shadowMap, in vec4 shadowMapPos, in vec2 inv
 // towards the filtering of Argon/Standard.
 #define ARGON_SHADOW_DEPTH_BIAS 0.00002
 #define ARGON_SHADOW_PCF_SPREAD 0.75
+#define ARGON_SHADOW_EMPTY_TEXEL_DEPTH 0.9999
 
+// A texel that no caster wrote keeps the clear value (1.0): it is lit even when the receiver falls beyond the depth
+// range of the cascade.
 float argonShadowTexel(in SAMPLER_TYPE shadowMap, vec2 texel, vec2 invTexSize, float depth)
 {
-	return (depth <= texture2D(shadowMap, (texel + 0.5) * invTexSize).g) ? 1.0 : 0.0;
+	float storedDepth = texture2D(shadowMap, (texel + 0.5) * invTexSize).g;
+	return (depth <= storedDepth || storedDepth >= ARGON_SHADOW_EMPTY_TEXEL_DEPTH) ? 1.0 : 0.0;
 }
 
 float argonShadowBilinear(in SAMPLER_TYPE shadowMap, vec2 uv, vec2 invTexSize, float depth)
