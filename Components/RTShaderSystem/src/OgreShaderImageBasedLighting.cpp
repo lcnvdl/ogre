@@ -58,7 +58,11 @@ bool ImageBasedLighting::preAddToRenderState(const RenderState* renderState, Pas
     // generate with ./cmgen --size=64 --ibl-dfg-multiscatter --ibl-dfg=dfgLUTmultiscatter.dds
     // see https://github.com/google/filament/blob/78554d231947bae965492eb5c47ad24a8d4a426e/filament/CMakeLists.txt#L510
     auto tus = dstPass->createTextureUnitState();
-    if(auto tex = TextureManager::getSingleton().getByName("dfgLUTmultiscatter.dds", RGN_INTERNAL))
+    // nothing else loads the LUT: without it dfg is 0 and the energy compensation of the lights becomes infinite
+    auto tex = TextureManager::getSingleton().getByName("dfgLUTmultiscatter.dds", RGN_INTERNAL);
+    if(!tex && ResourceGroupManager::getSingleton().resourceExists(RGN_INTERNAL, "dfgLUTmultiscatter.dds"))
+        tex = TextureManager::getSingleton().load("dfgLUTmultiscatter.dds", RGN_INTERNAL, TEX_TYPE_2D, 0);
+    if(tex)
     {
         tus->setTexture(tex);
         tus->setNumMipmaps(0);

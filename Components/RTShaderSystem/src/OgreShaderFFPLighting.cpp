@@ -341,10 +341,8 @@ bool FFPLighting::preAddToRenderState(const RenderState* renderState, Pass* srcP
 		mLightCount = srcPass->getLightCountPerIteration();
 	}
 
-	if(srcPass->getMaxSimultaneousLights() == 0)
-	{
-		mLightCount = 0;
-	}
+	// the scene light count can be above the lights the pass takes: the shader would light it with all of them
+	mLightCount = std::min<int>(mLightCount, srcPass->getMaxSimultaneousLights());
 
 	if (renderState->haveAreaLights())
 		mLtcLUT1SamplerIndex = ensureLtcLUTPresent(dstPass);

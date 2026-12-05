@@ -118,7 +118,9 @@ bool CookTorranceLighting::createCpuSubPrograms(ProgramSet* programSet)
         fstage.assign(In(specular).xy(), Out(ormParams).mask(Operand::OPM_YZ));
     }
 
-    auto sceneCol = psProgram->resolveParameter(GpuProgramParameters::ACT_DERIVED_SCENE_COLOUR);
+    // the emissive colour is added after the lighting, as in the FFP: the derived scene colour would scale it by the
+    // diffuse colour like the ambient light
+    auto sceneCol = psProgram->resolveParameter(GpuProgramParameters::ACT_DERIVED_AMBIENT_LIGHT_COLOUR);
     auto litResult = psMain->resolveLocalParameter(GCT_FLOAT4, "litResult");
     auto diffuse = psProgram->resolveParameter(GpuProgramParameters::ACT_SURFACE_DIFFUSE_COLOUR);
     auto baseColor = psMain->resolveLocalParameter(GCT_FLOAT3, "baseColor");
@@ -165,6 +167,9 @@ bool CookTorranceLighting::createCpuSubPrograms(ProgramSet* programSet)
         fstage.callFunction("PBR_Lights", params);
     }
 
+    auto emissive = psProgram->resolveParameter(GpuProgramParameters::ACT_SURFACE_EMISSIVE_COLOUR);
+    fstage.add(In(outDiffuse).xyz(), In(emissive).xyz(), Out(outDiffuse).xyz());
+
     return true;
 }
 
@@ -193,10 +198,8 @@ bool CookTorranceLighting::preAddToRenderState(const RenderState* renderState, P
 		mLightCount = srcPass->getLightCountPerIteration();
 	}
 
-	if(srcPass->getMaxSimultaneousLights() == 0)
-	{
-		mLightCount = 0;
-	}
+	// the scene light count can be above the lights the pass takes: the shader would light it with all of them
+	mLightCount = std::min<int>(mLightCount, srcPass->getMaxSimultaneousLights());
 
     if(renderState->haveAreaLights())
         mLtcLUT1SamplerIndex = ensureLtcLUTPresent(dstPass);

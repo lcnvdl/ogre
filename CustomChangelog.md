@@ -134,6 +134,15 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - `OgreRTShader.i`: `SubRenderState::setParameter(name, std::vector<Real>)`, que envuelve el vector en un `Any`: desde C# no se puede armar un `Any` con un vector, y `SRS_SHADOW_MAPPING` recibe así sus `split_points`.
 - Solo cambian los wrappers SWIG. Lo usa Argon para las sombras integradas del RTSS. Compilado en Linux; Android y Windows sin recompilar todavía.
 
+### RTShaderSystem: LUT del IBL (`OgreShaderImageBasedLighting.cpp`)
+- `ImageBasedLighting::preAddToRenderState` solo buscaba `dfgLUTmultiscatter.dds` con `getByName`, y nada la carga (los samples la declaran en su `.material`). Sin ella, el muestreo da 0, `pixel.dfg.y` queda en 0 y la compensación de energía de las luces (`1 / dfg.y`) es infinita: todo lo que tiene IBL sale blanco. Ahora la carga de `RGN_INTERNAL` si existe.
+
+### RTShaderSystem: emisión de `CookTorranceLighting` (`OgreShaderCookTorranceLighting.cpp`)
+- El PBR recibía `ACT_DERIVED_SCENE_COLOUR` (luz ambiente más emisión) como luz ambiente y lo multiplicaba por el color difuso, así que la emisión (`self_illumination`) se teñía con el color base y casi desaparecía en metales. Ahora recibe `ACT_DERIVED_AMBIENT_LIGHT_COLOUR` y la emisión se suma al final, como en el FFP, también sin luces.
+
+### RTShaderSystem: tope de luces del pass (`OgreShaderCookTorranceLighting.cpp`, `OgreShaderFFPLighting.cpp`)
+- Con `setLightCountAutoUpdate` (por defecto), el shader se generaba para todas las luces de la escena y solo respetaba `max_lights` cuando era 0: como los parámetros automáticos reciben la lista completa de luces del objeto, un pass con `max_lights 8` se iluminaba con las 32 de la escena. Ahora la cantidad de luces del shader es el mínimo entre las dos.
+
 ### Media: `texture2DLod` en GLSL 1.10 con Mesa (`Media/Main/GLSL_GL3Support.glsl`)
 - Los shaders sin `#version` se compilan como GLSL 1.10, donde `texture2DLod`/`textureCubeLod` no existen en un fragment shader. El driver de NVIDIA los acepta igual, pero Mesa (Intel, AMD, `llvmpipe`) no compila el shader. Para los fragment shaders de GL de escritorio con `__VERSION__ < 130` se habilita `GL_ARB_shader_texture_lod`, que las agrega. GLES y Vulkan no cambian.
 - Probado en Linux con `llvmpipe` (Docker con Xvfb) y con NVIDIA (2026-11-27). Lo usa Argon en su material estándar, la UI y los post-efectos.
