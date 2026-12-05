@@ -1,0 +1,9 @@
+material PSSM/shadow_caster
+{
+	technique
+	{
+		pass
+		{
+		}
+	}
+}
