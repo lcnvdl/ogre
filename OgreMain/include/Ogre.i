@@ -919,6 +919,11 @@ SHARED_PTR(Material);
             %extend Ogre::ShadowCameraSetup {
                 Ogre::PSSMShadowCameraSetup* asPSSM() { return dynamic_cast<Ogre::PSSMShadowCameraSetup*>($self); }
             }
+        SHARED_PTR(StableCSMShadowCameraSetup);
+        %include "OgreShadowCameraSetupStableCSM.h"
+            %extend Ogre::ShadowCameraSetup {
+                Ogre::StableCSMShadowCameraSetup* asStableCSM() { return dynamic_cast<Ogre::StableCSMShadowCameraSetup*>($self); }
+            }
     %ignore Ogre::Frustum::getFrustumExtents(Real&, Real& ,Real& ,Real&) const;
     %include "OgreFrustum.h"
         %ignore Ogre::Camera::setPosition;

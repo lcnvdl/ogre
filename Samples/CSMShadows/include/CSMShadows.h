@@ -7,7 +7,6 @@
 #include "SdkSample.h"
 
 #include "CSMGpuConstants.h"
-#include "ShadowCameraSetupStableCSM.h"
 
 using namespace Ogre;
 using namespace OgreBites;
@@ -144,8 +143,15 @@ private:
         float lambda = 0.93f; // lower lamdba means more uniform, higher lambda means more logarithmic
         float firstSplitDist = 50.0f;
 
-        shadowSetup->calculateSplitPoints(NUM_CASCADES, firstSplitDist, farClip, lambda);
-        StableCSMShadowCameraSetup::SplitPointList points = shadowSetup->getSplitPoints();
+        // the first split ends at firstSplitDist, the others blend logarithmic and linear splits
+        StableCSMShadowCameraSetup::SplitPointList points(NUM_CASCADES + 1, 0);
+        for (int i = 1; i <= NUM_CASCADES; i++)
+        {
+            float fraction = float(i - 1) / (NUM_CASCADES - 1);
+            float logDist = firstSplitDist * Math::Pow(farClip / firstSplitDist, fraction);
+            float linDist = firstSplitDist + fraction * (farClip - firstSplitDist);
+            points[i] = linDist + lambda * (logDist - linDist);
+        }
 
         // Apply settings
         shadowSetup->setSplitPoints(points);

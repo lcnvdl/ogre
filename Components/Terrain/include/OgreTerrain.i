@@ -51,6 +51,13 @@
 %ignore Ogre::Terrain::getBlendTextureCount;
 %ignore Ogre::Terrain::getBlendTextureName;
 %include "OgreTerrain.h"
+// getDefaultMaterialGenerator returns a shared pointer SWIG does not wrap, so the profile is reached here
+%extend Ogre::TerrainGlobalOptions {
+    Ogre::TerrainMaterialGeneratorA::SM2Profile* getDefaultSM2Profile() {
+        auto generator = dynamic_cast<Ogre::TerrainMaterialGeneratorA*>($self->getDefaultMaterialGenerator().get());
+        return generator ? dynamic_cast<Ogre::TerrainMaterialGeneratorA::SM2Profile*>(generator->getActiveProfile()) : NULL;
+    }
+}
 
 %ignore Ogre::TerrainGroup::rayIntersects;
 %ignore Ogre::TerrainGroup::getTerrainIterator; // deprecated
