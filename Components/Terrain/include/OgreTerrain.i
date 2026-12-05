@@ -15,6 +15,13 @@
 #include "OgreTerrainGroup.h"
 #include "OgreParticleCollisionAffector.h"
 %}
+// OGRE_BUILD_COMPONENT_PAGING is a SWIG define (Components/Csharp/CMakeLists.txt), so it guards the block itself
+#ifdef OGRE_BUILD_COMPONENT_PAGING
+%{
+#include "OgreTerrainPaging.h"
+#include "OgreTerrainPagedWorldSection.h"
+%}
+#endif
 
 %include std_string.i
 %include std_vector.i
@@ -70,3 +77,15 @@ SHARED_PTR(TerrainMaterialGenerator);
 
 %include "OgreTerrainLodManager.h"
 %include "OgreTerrainPrerequisites.h"
+
+#ifdef OGRE_BUILD_COMPONENT_PAGING
+%import "OgrePaging.i"
+// TerrainDefiner is meant to be subclassed and the grid strategy types are not wrapped
+%ignore Ogre::TerrainPagedWorldSection::TerrainDefiner;
+%ignore Ogre::TerrainPagedWorldSection::setDefiner;
+%ignore Ogre::TerrainPagedWorldSection::getGridStrategy;
+%ignore Ogre::TerrainPagedWorldSection::getGridStrategyData;
+%include "OgreTerrainPagedWorldSection.h"
+%ignore Ogre::TerrainPaging::SectionFactory;
+%include "OgreTerrainPaging.h"
+#endif

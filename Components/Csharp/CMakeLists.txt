@@ -55,6 +55,15 @@ if(OGRE_BUILD_COMPONENT_RTSHADERSYSTEM)
     list(APPEND SWIG_COMPONENT_LIBRARIES "OgreRTShaderSystem")
 endif()
 
+if(OGRE_BUILD_COMPONENT_PAGING)
+    include_directories("${PROJECT_SOURCE_DIR}/Components/Paging/include")
+	set_source_files_properties(../Paging/include/OgrePaging.i PROPERTIES CPLUSPLUS ON)
+	list(APPEND SWIG_INPUT_MODULES ../Paging/include/OgrePaging.i)
+    list(APPEND SWIG_COMPONENT_LIBRARIES "OgrePaging")
+    # OgreTerrain.i wraps TerrainPaging only when the Paging component is built
+    list(APPEND CMAKE_SWIG_FLAGS -DOGRE_BUILD_COMPONENT_PAGING)
+endif()
+
 if(OGRE_BUILD_COMPONENT_TERRAIN)
 	set_source_files_properties(../Terrain/include/OgreTerrain.i PROPERTIES CPLUSPLUS ON)
 	list(APPEND SWIG_INPUT_MODULES ../Terrain/include/OgreTerrain.i)

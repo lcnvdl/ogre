@@ -275,6 +275,30 @@ namespace Ogre
         }
     }
     //---------------------------------------------------------------------
+    bool TerrainPagedWorldSection::_prepareProceduralPage(Page* page)
+    {
+        PagedWorldSection::_prepareProceduralPage(page);
+        return true;
+    }
+    //---------------------------------------------------------------------
+    bool TerrainPagedWorldSection::_loadProceduralPage(Page* page)
+    {
+        PagedWorldSection::_loadProceduralPage(page);
+        return true;
+    }
+    //---------------------------------------------------------------------
+    bool TerrainPagedWorldSection::_unloadProceduralPage(Page* page)
+    {
+        PagedWorldSection::_unloadProceduralPage(page);
+        return true;
+    }
+    //---------------------------------------------------------------------
+    bool TerrainPagedWorldSection::_unprepareProceduralPage(Page* page)
+    {
+        PagedWorldSection::_unprepareProceduralPage(page);
+        return true;
+    }
+    //---------------------------------------------------------------------
     WorkQueue::Response* TerrainPagedWorldSection::handleRequest(const WorkQueue::Request* req, const WorkQueue* srcQ)
     {
         if(mPagesInLoading.empty())

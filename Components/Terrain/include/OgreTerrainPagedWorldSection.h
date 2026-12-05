@@ -146,13 +146,23 @@ namespace Ogre
         void loadPage(PageID pageID, bool forceSynchronous = false) override;
         /// Overridden from PagedWorldSection
         void unloadPage(PageID pageID, bool forceSynchronous = false) override;
+        /// Overridden from PagedWorldSection: the pages have no content of their own, the TerrainGroup loads the terrain
+        bool _prepareProceduralPage(Page* page) override;
+        /// Overridden from PagedWorldSection
+        bool _loadProceduralPage(Page* page) override;
+        /// Overridden from PagedWorldSection
+        bool _unloadProceduralPage(Page* page) override;
+        /// Overridden from PagedWorldSection
+        bool _unprepareProceduralPage(Page* page) override;
 
         class TerrainDefiner : public TerrainAlloc
         {
         public:
+            /// Keeps a slot that is already defined (for example from an Image); otherwise loads it from its file
             virtual void define(TerrainGroup* terrainGroup, long x, long y)
             {
-                terrainGroup->defineTerrain(x,y);
+                if (!terrainGroup->getTerrainDefinition(x, y))
+                    terrainGroup->defineTerrain(x,y);
             }
             virtual ~TerrainDefiner() {}
         };
