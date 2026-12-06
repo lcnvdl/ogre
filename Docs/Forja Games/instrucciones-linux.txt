@@ -4,16 +4,21 @@ Todos los comandos de Ogre se corren desde la raiz del repo (ogre/).
 
 
 PASO 1: dependencias del sistema
-sudo apt install swig ninja-build libsdl2-dev libfreetype-dev libxrandr-dev libxaw7-dev
+sudo apt install swig ninja-build libfreetype-dev libxrandr-dev libxaw7-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxinerama-dev libxss-dev libxfixes-dev libdbus-1-dev libudev-dev libibus-1.0-dev
 
 - No hace falta libassimp-dev: Ogre compila Assimp 6.0.5 estatico (igual que en Windows)
   y queda dentro de Codec_Assimp.so, asi que el juego distribuido no depende del Assimp
   del sistema (cambio del fork en CMake/Dependencies.cmake, ver CustomChangelog.md).
-- libxaw7-dev: el dialogo de configuracion de Ogre (GLX) usa Athena widgets.
+- No hace falta libsdl2-dev: Ogre compila SDL 2.32.10 estatico y lo mete entero en
+  libOgreBites.so, asi que el juego distribuido no depende del SDL del sistema (cambio del
+  fork en CMake/Dependencies.cmake, ver CustomChangelog.md). Los -dev de X11, D-Bus, udev e
+  IBus son para que SDL compile esas partes; en tiempo de ejecucion las carga con dlopen.
+- libxaw7-dev: el dialogo de configuracion de Ogre (GLX) usa Athena widgets. Es un modulo
+  aparte (libOgreBitesGLXConfigDialog.so) que OgreBites carga solo al mostrar el dialogo.
 - No hace falta Mono: Argon compila los .cs de los bindings con .NET 8. Sin el
   compilador de Mono (mcs) solo se saltea Ogre.dll, que Argon no usa (cambio propio del
   fork en Components/Csharp/CMakeLists.txt, ver CustomChangelog.md).
-- Bullet, pugixml y Assimp los descarga y compila Ogre solo, dentro de build/, durante el paso 2
+- Bullet, pugixml, Assimp y SDL2 los descarga y compila Ogre solo, dentro de build/, durante el paso 2
   (aunque libpugixml-dev este instalado, usa el suyo: no hace falta instalarlo).
   Por eso el primer configure tarda unos 4 minutos y necesita internet.
 - Opcional: patchelf (sudo apt install patchelf). El script de Argon lo usa si esta, solo
@@ -46,6 +51,8 @@ cmake --install build --prefix build/dist/Release
 PASO 5: comprobar
 - VFS:   nm -D build/dist/Release/lib/cli/ogre-sharp-*/libOgre.so | grep -c CallbackArchiveFactory
          (tiene que dar mas que 0)
+- SDL:   readelf -d build/dist/Release/lib/libOgreBites.so.14.6 | grep NEEDED
+         (sin libSDL2, libXaw ni libXt; libXaw y libXt solo en libOgreBitesGLXConfigDialog.so)
 - rpath: readelf -d build/dist/Release/lib/libOgreMain.so.14.6 | grep RUNPATH
          (tiene que empezar con $ORIGIN)
 - Bindings: los .cs de build/csharp tienen que ser iguales a los de OgreBindings/ de Argon,
@@ -110,6 +117,18 @@ PROBLEMAS QUE APARECIERON (y su solucion)
     cd ~/git/ogre && cmake -S . -B build -Dassimp_DIR=$HOME/git/ogre/build/Dependencies/lib/cmake/assimp-6.0
   y seguir con el paso 3. Sin ASSIMP_BUILD_ZLIB=ON falla el enlace con
   "relocation R_X86_64_PC32 ... recompile with -fPIC" (zlib/minizip del sistema).
+- Build hecho antes del cambio de SDL2 (build/Dependencies ya existe): compilar SDL a mano
+  y reconfigurar:
+    cd build && curl -LO https://libsdl.org/release/SDL2-2.32.10.tar.gz && tar xf SDL2-2.32.10.tar.gz
+    mkdir -p SDL2-build && cd SDL2-build && cmake -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX=$HOME/git/ogre/build/Dependencies -DCMAKE_POSITION_INDEPENDENT_CODE=TRUE \
+      -DSDL_SHARED=FALSE -DSDL_STATIC=TRUE -DSDL_STATIC_PIC=TRUE -DSDL_TEST=FALSE -DSDL_AUDIO=FALSE \
+      -DSDL_RENDER=FALSE -DSDL_WAYLAND=FALSE -DSDL_KMSDRM=FALSE -DSDL_VULKAN=FALSE -DSDL_RPI=FALSE \
+      -DSDL_VIVANTE=FALSE -DSDL_OFFSCREEN=FALSE -DCMAKE_INSTALL_LIBDIR=lib ../SDL2-2.32.10 \
+      && cmake --build . --target install
+    cd ~/git/ogre && cmake -S . -B build -DSDL2_DIR=$HOME/git/ogre/build/Dependencies/lib/cmake/SDL2
+  y seguir con el paso 3. Comprobar: readelf -d build/lib/libOgreBites.so.14.6 | grep NEEDED
+  (sin libSDL2) y nm -D build/lib/libOgreBites.so.14.6 | grep -c " T SDL_" (unas 840).
 - Dialogo de configuracion con el fondo "transparente" (se veia lo que habia detras):
   Ogre buscaba GLX_backdrop.png en OGRE_MEDIA_DIR, una ruta absoluta fija al compilar
   (/usr/local/share/OGRE-14.6/...). Cambio en el fork (OgreGLXConfigDialog.cpp, ver

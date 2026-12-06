@@ -136,8 +136,14 @@ elseif(APPLE)
   source_group(Resources FILES ${RESOURCE_FILES})
   set(DEPENDENCIES ${DEPENDENCIES} "-framework Cocoa")
 elseif(UNIX AND XAW_LIBRARY AND NOT OGRE_USE_WAYLAND)
-  list(APPEND SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/OgreGLXConfigDialog.cpp")
-  list(APPEND DEPENDENCIES ${X11_Xt_LIB} ${XAW_LIBRARY})
+  if(OGRE_STATIC)
+    list(APPEND SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/OgreGLXConfigDialog.cpp")
+    list(APPEND DEPENDENCIES ${X11_Xt_LIB} ${XAW_LIBRARY})
+  else()
+    # Argon: the GLX dialog is a module that OgreBites loads only when it is shown (OgreBitesConfigDialog.cpp),
+    # so libXaw and libXt, missing on minimal installs, are not needed to start an application.
+    set(OGRE_BITES_GLX_DIALOG_MODULE ON)
+  endif()
   install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/misc/GLX_backdrop.png" DESTINATION "${OGRE_MEDIA_PATH}/../")
 endif()
 
@@ -180,8 +186,29 @@ if(OGRE_USE_WAYLAND)
   target_compile_definitions(OgreBites PRIVATE OGRE_WAYLAND)
 endif()
 
+if(OGRE_BITES_GLX_DIALOG_MODULE)
+  add_library(OgreBitesGLXConfigDialog MODULE "${CMAKE_CURRENT_SOURCE_DIR}/src/OgreGLXConfigDialog.cpp")
+  target_compile_definitions(OgreBitesGLXConfigDialog PRIVATE OGRE_BITES_GLX_DIALOG_MODULE)
+  target_include_directories(OgreBitesGLXConfigDialog PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src" ${X11_Xlib_INCLUDE_PATH})
+  target_link_libraries(OgreBitesGLXConfigDialog PRIVATE OgreMain ${X11_Xt_LIB} ${XAW_LIBRARY} ${X11_X11_LIB})
+  install(TARGETS OgreBitesGLXConfigDialog LIBRARY DESTINATION "${OGRE_LIB_DIRECTORY}")
+
+  set_source_files_properties(src/OgreBitesConfigDialog.cpp PROPERTIES COMPILE_DEFINITIONS
+    OGRE_BITES_GLX_DIALOG_MODULE="$<TARGET_FILE_NAME:OgreBitesGLXConfigDialog>")
+  target_link_libraries(OgreBites PRIVATE ${CMAKE_DL_LIBS})
+endif()
+
 if(SDL2_FOUND)
-  target_link_libraries(OgreBites PRIVATE SDL2::SDL2)
+  string(FIND "${SDL2_DIR}" "${OGREDEPS_PATH}/" _ogreBitesSdlInDependencies)
+  if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN AND TARGET SDL2::SDL2-static
+     AND _ogreBitesSdlInDependencies EQUAL 0)
+    # Argon: the static SDL2 built in CMake/Dependencies.cmake goes whole into OgreBites, so every SDL_*
+    # function stays exported: applications bind to the same SDL instance through libOgreBites.
+    target_link_libraries(OgreBites PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,SDL2::SDL2-static>")
+  else()
+    target_link_libraries(OgreBites PRIVATE SDL2::SDL2)
+  endif()
 elseif(NOT EMSCRIPTEN)
   message(WARNING "SDL2 not found - no input handling and reduced window creation capabilites")
 endif()

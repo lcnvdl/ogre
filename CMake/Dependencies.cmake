@@ -142,6 +142,38 @@ if(OGRE_BUILD_DEPENDENCIES AND NOT EXISTS ${OGREDEPS_PATH})
             WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/SDL2-build)
         execute_process(COMMAND ${CMAKE_COMMAND}
             --build ${PROJECT_BINARY_DIR}/SDL2-build ${BUILD_COMMAND_OPTS})
+    elseif(UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
+        # Argon: SDL2 is built static and linked whole into OgreBites (Components/Bites/CMakeLists.txt),
+        # so distributed games do not depend on the libSDL2 of the system (missing on minimal installs,
+        # and its package pulls Wayland, PulseAudio, libdecor...). X11, D-Bus, IBus and udev are still
+        # loaded at runtime. Audio, the 2D renderer, Wayland, KMSDRM and Vulkan are left out: OgreBites
+        # only uses SDL for the X11 window, input and game controllers.
+        message(STATUS "Building SDL2")
+        file(DOWNLOAD
+            https://libsdl.org/release/SDL2-2.32.10.tar.gz
+            ${PROJECT_BINARY_DIR}/SDL2-2.32.10.tar.gz)
+        execute_process(COMMAND ${CMAKE_COMMAND}
+            -E tar xf SDL2-2.32.10.tar.gz WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+        execute_process(COMMAND ${CMAKE_COMMAND}
+            -E make_directory ${PROJECT_BINARY_DIR}/SDL2-build)
+        execute_process(COMMAND ${BUILD_COMMAND_COMMON}
+            -DSDL_SHARED=FALSE
+            -DSDL_STATIC=TRUE
+            -DSDL_STATIC_PIC=TRUE
+            -DSDL_TEST=FALSE
+            -DSDL_AUDIO=FALSE
+            -DSDL_RENDER=FALSE
+            -DSDL_WAYLAND=FALSE
+            -DSDL_KMSDRM=FALSE
+            -DSDL_VULKAN=FALSE
+            -DSDL_RPI=FALSE
+            -DSDL_VIVANTE=FALSE
+            -DSDL_OFFSCREEN=FALSE
+            -DCMAKE_INSTALL_LIBDIR=lib
+            ${PROJECT_BINARY_DIR}/SDL2-2.32.10
+            WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/SDL2-build)
+        execute_process(COMMAND ${CMAKE_COMMAND}
+            --build ${PROJECT_BINARY_DIR}/SDL2-build ${BUILD_COMMAND_OPTS})
     endif()
 
     if(MSVC OR MINGW OR SKBUILD) # other platforms dont need this

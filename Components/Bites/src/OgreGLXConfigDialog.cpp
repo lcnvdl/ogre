@@ -519,3 +519,10 @@ bool ConfigDialog::display()
 }
 }
 
+#ifdef OGRE_BITES_GLX_DIALOG_MODULE
+extern "C" __attribute__((visibility("default"))) Ogre::ConfigDialog* createOgreBitesGLXConfigDialog()
+{
+    static OgreBites::ConfigDialog dialog;
+    return &dialog;
+}
+#endif
