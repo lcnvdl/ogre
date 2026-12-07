@@ -223,6 +223,7 @@ jobs:
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOGRE_BUILD_TESTS=OFF -DOGRE_BUILD_SAMPLES=ON \
           -DOGRE_BUILD_COMPONENT_CSHARP=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DOGRE_BUILD_PLUGIN_ASSIMP=ON \
           '-DCMAKE_INSTALL_RPATH=$ORIGIN' -DOGRE_BUILD_COMPONENT_BULLET=OFF \
+          -DOGRE_BUILD_COMPONENT_PYTHON=OFF -DOGRE_BUILD_COMPONENT_JAVA=OFF \
           -DSWIG_EXECUTABLE=$GITHUB_WORKSPACE/swig-4.0.0-install/bin/swig \
           -DCMAKE_CSharp_COMPILER=OFF # Argon compiles the .cs with .NET; the runner's Mono would build Ogre.dll
         echo "::notice::mcs on the runner: $(command -v mcs || echo none)"
