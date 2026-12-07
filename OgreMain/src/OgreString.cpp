@@ -220,14 +220,12 @@ namespace Ogre {
     //-----------------------------------------------------------------------
     void StringUtil::toTitleCase(String& str) 
     {
-        String::iterator it = str.begin();
-        *it = toupper(*it);
-        for (; it != str.end() - 1; it++)
+        bool wordStart = true;
+        for (char& c : str)
         {
-            if (*it == ' ') 
-            {
-                *(it + 1) = toupper(*(it + 1));
-            }
+            if (wordStart)
+                c = toupper(static_cast<unsigned char>(c));
+            wordStart = c == ' ';
         }
     }
     //-----------------------------------------------------------------------
@@ -246,7 +244,7 @@ namespace Ogre {
     //-----------------------------------------------------------------------
     bool StringUtil::endsWith(const String& str, const String& pattern, bool lowerCase)
     {
-        if (pattern.empty())
+        if (pattern.empty() || pattern.size() > str.size())
             return false;
 
         size_t offset = str.size() - pattern.size();
@@ -256,7 +254,7 @@ namespace Ogre {
             return strnicmp(str.c_str() + offset, pattern.c_str(), pattern.size()) == 0;
         }
 
-        return strncmp(str.c_str() + offset, pattern.c_str(), pattern.size()) == 0;
+        return str.compare(offset, pattern.size(), pattern) == 0;
     }
     //-----------------------------------------------------------------------
     String StringUtil::standardisePath(const String& init)
@@ -264,7 +262,7 @@ namespace Ogre {
         String path = init;
 
         std::replace( path.begin(), path.end(), '\\', '/' );
-        if( path[path.length() - 1] != '/' )
+        if (!path.empty() && path.back() != '/')
             path += '/';
 
         return path;
@@ -452,13 +450,13 @@ namespace Ogre {
     const String StringUtil::replaceAll(const String& source, const String& replaceWhat, const String& replaceWithWhat)
     {
         String result = source;
-        String::size_type pos = 0;
-        while(1)
+        if (replaceWhat.empty())
+            return result; // an empty pattern matches everywhere, never terminating
+
+        for (size_t pos = result.find(replaceWhat); pos != String::npos;
+             pos = result.find(replaceWhat, pos + replaceWithWhat.size()))
         {
-            pos = result.find(replaceWhat,pos);
-            if (pos == String::npos) break;
-            result.replace(pos,replaceWhat.size(),replaceWithWhat);
-            pos += replaceWithWhat.size();
+            result.replace(pos, replaceWhat.size(), replaceWithWhat);
         }
         return result;
     }

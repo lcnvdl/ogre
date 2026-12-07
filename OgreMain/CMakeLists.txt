@@ -131,13 +131,13 @@ endif ()
 
 if (OGRE_CONFIG_ENABLE_ZIP)
   list(APPEND HEADER_FILES include/OgreZip.h)
-  list(APPEND SOURCE_FILES src/OgreZip.cpp src/zip/zip.c)
+  list(APPEND SOURCE_FILES src/OgreZip.cpp src/zip/miniz.c)
 
-  set_source_files_properties(src/zip/zip.c
+  set_source_files_properties(src/zip/miniz.c
     PROPERTIES COMPILE_DEFINITIONS MINIZ_NO_STDIO)
 
-  if(UNIX)
-    set_source_files_properties(src/OgreDeflate.cpp
+  if(UNIX OR MINGW)
+    set_source_files_properties(src/OgreDeflate.cpp src/OgreZip.cpp
       PROPERTIES COMPILE_FLAGS -Wno-unused-function)
   endif()
 
@@ -226,6 +226,11 @@ endif()
 add_native_precompiled_header(OgreMain "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/src/OgreStableHeaders.h>")
 
 target_compile_options(OgreMain PRIVATE ${OGRE_FP_FLAGS})
+
+if(EMSCRIPTEN AND OGRE_CONFIG_ENABLE_WASM_SIMD)
+  # only needed to enable the SSE intrinsics header, which emscripten translates to wasm SIMD
+  target_compile_options(OgreMain PRIVATE -msse)
+endif()
 
 # install OgreMain
 ogre_config_lib(OgreMain TRUE)

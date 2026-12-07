@@ -3,7 +3,6 @@
 // of this distribution and at https://www.ogre3d.org/licensing.
 
 #include <imgui.h>
-#include <imgui_freetype.h>
 
 #include <OgreImGuiOverlay.h>
 #include <OgreHardwareBufferManager.h>
@@ -17,7 +16,6 @@
 #include <OgreTextureUnitState.h>
 #include <OgreFont.h>
 #include <OgreRenderQueue.h>
-#include <OgreFrameListener.h>
 #include <OgreRoot.h>
 #include <OgreTimer.h>
 
@@ -103,6 +101,7 @@ void ImGuiOverlay::ImGUIRenderable::createMaterial()
     mMaterial = MaterialManager::getSingleton().create("ImGui/material", RGN_INTERNAL);
     Pass* mPass = mMaterial->getTechnique(0)->getPass(0);
     mPass->setCullingMode(CULL_NONE);
+    mPass->setFog(true, FOG_NONE);
     mPass->setVertexColourTracking(TVC_DIFFUSE);
     mPass->setSceneBlendingOperation(SBO_ADD);
     mPass->setSeparateSceneBlending(SBF_SOURCE_ALPHA, SBF_ONE_MINUS_SOURCE_ALPHA, SBF_ONE, SBF_ONE_MINUS_SOURCE_ALPHA);
@@ -111,8 +110,22 @@ void ImGuiOverlay::ImGUIRenderable::createMaterial()
     mTexUnit->setTextureFiltering(TFO_NONE);
     mTexUnit->setTextureAddressingMode(TAM_CLAMP);
 
+    // With linear colours the RTSS converts every sample of a non-gamma texture unit, which
+    // double-converts ImGui's colours when the texture is hardware gamma (e.g. an sRGB render
+    // target). ImGui draws either such textures or final colours, so skip the shader conversion
+    // and rely on the sampler's hardware gamma decoding where present. This assumes textures
+    // passed to ImGui::Image are already linear when they are not flagged as sRGB.
+    // The flag lives on the unit's texture, so the unit needs a gamma texture even though the
+    // texture to sample is bound per draw command.
 #if IMGUI_VERSION_NUM < 19200
+    // the atlas is drawn through the unit (ImGui does not pass a texture ID for it)
     mTexUnit->setTextureName("ImGui/FontTex");
+#else
+    // a 1x1 marker is enough here; only its gamma flag is used, never its storage
+    auto gammaMarker =
+        TextureManager::getSingleton().createManual("ImGui/GammaTex", RGN_INTERNAL, TEX_TYPE_2D, 1, 1, 0, PF_BYTE_RGBA);
+    gammaMarker->setHardwareGammaEnabled(true);
+    mTexUnit->setTexture(gammaMarker);
 #endif
 
     mMaterial->load();
@@ -341,11 +354,6 @@ bool ImGuiOverlay::ImGUIRenderable::preRender(SceneManager* sm, RenderSystem* rs
 
             rsys->_render(mRenderOp);
 
-#if IMGUI_VERSION_NUM < 19200
-            if (drawCmd->GetTexID()) // reset to pass state
-                tu->setTextureName("ImGui/FontTex");
-#endif
-
             // Update counts
             mRenderOp.indexData->indexStart += drawCmd->ElemCount;
         }
@@ -385,6 +393,8 @@ void ImGuiOverlay::ImGUIRenderable::initialise(void)
     auto fontTex = TextureManager::getSingleton().createManual("ImGui/FontTex", RGN_INTERNAL, TEX_TYPE_2D,
                                                            width, height, 1, 1, PF_BYTE_RGBA);
     fontTex->getBuffer()->blitFromMemory(PixelBox(Box(0, 0, width, height), PF_BYTE_RGBA, pixels));
+    // the RTSS must not decode the atlas on top of the target's sRGB conversion
+    fontTex->setHardwareGammaEnabled(true);
 #endif
 
     createMaterial();
@@ -419,7 +429,12 @@ ImGuiOverlay::ImGUIRenderable::~ImGUIRenderable()
 #endif
 
     if(mMaterial)
+    {
         MaterialManager::getSingleton().remove(mMaterial);
+#if IMGUI_VERSION_NUM >= 19200
+        TextureManager::getSingleton().remove("ImGui/GammaTex", RGN_INTERNAL);
+#endif
+    }
     OGRE_DELETE mRenderOp.vertexData;
     OGRE_DELETE mRenderOp.indexData;
 }

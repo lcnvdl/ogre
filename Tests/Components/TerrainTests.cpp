@@ -129,6 +129,78 @@ TEST_F(TerrainTests, rayIntersectsAllAlignments)
     }
 }
 
+TEST_F(TerrainTests, rayIntersectsCascade)
+{
+    Terrain::ImportData imp;
+    imp.terrainSize = 17;
+    imp.maxBatchSize = 9;
+    imp.minBatchSize = 5;
+    imp.worldSize = 100;
+    imp.constantHeight = 0;
+
+    Terrain a(mSceneMgr), b(mSceneMgr);
+    ASSERT_TRUE(a.prepare(imp));
+    imp.pos = Vector3(100, 0, 0);
+    ASSERT_TRUE(b.prepare(imp));
+    a.setNeighbour(Terrain::NEIGHBOUR_EAST, &b);
+
+    // starts above a, lands at x = 100 inside b
+    Ray ray(Vector3(0, 10, 0), Vector3(1, -0.1f, 0).normalisedCopy());
+    EXPECT_FALSE(a.rayIntersects(ray).first);
+
+    // distanceLimit 0 means no limit
+    std::pair<bool, Vector3> hit = a.rayIntersects(ray, true);
+    ASSERT_TRUE(hit.first);
+    EXPECT_NEAR(hit.second.x, 100, 0.01f);
+    EXPECT_NEAR(hit.second.y, 0, 0.01f);
+}
+
+TEST_F(TerrainTests, heightClampedToEdge)
+{
+    // height rises along x: 0 at the left edge, 16 at the right
+    const int N = 17;
+    std::vector<float> heights(N * N);
+    for (int y = 0; y < N; y++)
+        for (int x = 0; x < N; x++)
+            heights[y * N + x] = float(x);
+
+    Terrain::ImportData imp;
+    imp.terrainSize = N;
+    imp.maxBatchSize = 9;
+    imp.minBatchSize = 5;
+    imp.worldSize = 160;
+    imp.inputFloat = heights.data();
+
+    Terrain t(mSceneMgr);
+    ASSERT_TRUE(t.prepare(imp));
+
+    for (Real x : {-81.0f, -90.0f, -100.0f, -1000.0f})
+        EXPECT_FLOAT_EQ(t.getHeightAtWorldPosition(x, 0, 0), 0) << "x = " << x;
+    for (Real x : {81.0f, 1000.0f})
+        EXPECT_FLOAT_EQ(t.getHeightAtWorldPosition(x, 0, 0), 16) << "x = " << x;
+    EXPECT_FLOAT_EQ(t.getHeightAtTerrainPosition(-0.5f, -0.5f), 0);
+}
+
+TEST_F(TerrainTests, blendTextureIndex)
+{
+    Terrain t(mSceneMgr);
+
+    Terrain::ImportData imp;
+    imp.terrainSize = 17;
+    imp.maxBatchSize = 9;
+    imp.minBatchSize = 5;
+    imp.worldSize = 100;
+    imp.constantHeight = 0;
+    ASSERT_TRUE(t.prepare(imp));
+
+    // each blend texture holds 4 layers, so layers 1-4 use texture 0 and 5 uses texture 1
+    while (t.getLayerCount() < 6)
+        t.addLayer(Real(100));
+
+    for (uint8 i = 1; i < t.getLayerCount(); ++i)
+        EXPECT_EQ(t.getBlendTextureIndex(i), t.getLayerBlendTextureIndex(i).first);
+}
+
 TEST_F(TerrainTests, create)
 {
     Terrain* t = OGRE_NEW Terrain(mSceneMgr);

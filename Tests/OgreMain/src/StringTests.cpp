@@ -293,6 +293,46 @@ TEST_F(StringTests,EndsWith)
     EXPECT_FALSE(StringUtil::endsWith(s, "hello"));
     EXPECT_FALSE(StringUtil::endsWith(s, "world!", false));
     EXPECT_FALSE(StringUtil::endsWith(s, "", false));
+
+    // pattern longer than the string
+    EXPECT_FALSE(StringUtil::endsWith("ld!", "world!"));
+    EXPECT_FALSE(StringUtil::endsWith("ld!", "world!", false));
+    EXPECT_FALSE(StringUtil::endsWith(String(20, 'a'), String(40, 'a')));
+    // reading before the string would compare against whatever precedes it,
+    // which commonly starts with a 0 byte
+    EXPECT_FALSE(StringUtil::endsWith("x", String("\0x", 2)));
+    EXPECT_FALSE(StringUtil::endsWith("x", String("\0x", 2), false));
+}
+
+TEST_F(StringTests,ToTitleCase)
+{
+    String s = "hello  big world";
+    StringUtil::toTitleCase(s);
+    EXPECT_EQ(s, "Hello  Big World");
+
+    s = "";
+    StringUtil::toTitleCase(s);
+    EXPECT_EQ(s, "");
+
+    s = "a";
+    StringUtil::toTitleCase(s);
+    EXPECT_EQ(s, "A");
+}
+
+TEST_F(StringTests,StandardisePath)
+{
+    EXPECT_EQ(StringUtil::standardisePath("a\\b"), "a/b/");
+    EXPECT_EQ(StringUtil::standardisePath("a/b/"), "a/b/");
+    EXPECT_EQ(StringUtil::standardisePath(""), "");
+}
+
+TEST_F(StringTests,ReplaceAll)
+{
+    EXPECT_EQ(StringUtil::replaceAll("a.b.c", ".", "::"), "a::b::c");
+    EXPECT_EQ(StringUtil::replaceAll("aaa", "a", "aa"), "aaaaaa");
+    EXPECT_EQ(StringUtil::replaceAll("abc", "x", "y"), "abc");
+    EXPECT_EQ(StringUtil::replaceAll("abc", "", "x"), "abc");
+    EXPECT_EQ(StringUtil::replaceAll("abc", "", ""), "abc");
 }
 
 TEST_F(StringTests,StartsWith)

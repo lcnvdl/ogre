@@ -2,7 +2,7 @@
 
 Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial (`upstream` = `OGRECave/ogre`). Sirve para revisar qué hay que conservar o adaptar al traer cambios de `upstream`.
 
-- Base de `upstream`: `10d76cd8c` (2026-10-21, "Terrain: count actual PSSM splits in layer limit"), traída con el merge `dffa23f3f` (2026-10-22, sin conflictos; trae la capa de acceso a archivos UTF-8 y arreglos de esqueletos en Assimp). Bases anteriores: `68782dcd4` (merge `031959d42`) y `0420e6ba5`.
+- Base de `upstream`: `f6301a1b8` (2026-12-07, "Docs: drop pimpl suggestion"), traída en la rama `upstream-merge-2026-12` (331 commits; conflictos en `CMake/Dependencies.cmake`, `OgreFont.cpp` y `FFPLib_Fog.glsl`, resueltos conservando lo de Argon sobre los helpers `ogre_download_dependency`/`ogre_build_dependency`; trae Assimp 6.0.6). Bases anteriores: `10d76cd8c` (merge `dffa23f3f`), `68782dcd4` (merge `031959d42`) y `0420e6ba5`.
 - Las actualizaciones se hacen con merge, no con rebase: los commits del fork ya están en `origin` y un rebase obligaría a hacer force push.
 - Quien usa el fork: ArgonGameEngine (C#, bindings SWIG de `Components/Csharp`). Un cambio de API pública obliga a recompilar todo, regenerar los bindings (`build/csharp`) y copiarlos a Argon.
 
@@ -114,6 +114,7 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - En la rama sin FreeType, `_prepareFont` calculaba la celda como `alto del glifo más alto * 1.125`, pero `_loadGlyphs` escribe cada glifo desde `mTtfMaxBearingY + r.top`. Las colas (`g`, `j`, `y`, `@`) se pasaban de la celda: salían recortadas y se pintaban en el separador y en la fila siguiente del atlas, lo que se veía como trazos sueltos encima de otras letras.
 - Ahora la celda mide como mínimo `mTtfMaxBearingY + max_descent`. A igual alto de carácter, las fuentes cuya celda crece se ven hasta un 10 % más chicas (Roboto Slab Bold a 64 pt pasa de 97 a 101 texels; Exo2 a 32 pt, de 47 a 52).
 - La rama FreeType (Linux, Android) tenía el mismo problema con su fórmula `2 * rows - bearingY`: ahora también toma como mínimo `mTtfMaxBearingY + max_descent`, con `max_descent = rows - bearingY`.
+- Upstream (`5035ac25c`) cambió la rama stb a `r.height() + r.bottom`, que copia la fórmula de FreeType y tampoco garantiza que entren las colas. Al traerlo se conservó la versión del fork (`r.height() * 1.125` con el mínimo de arriba), para que en Windows las fuentes no cambien de tamaño.
 - La rama FreeType no cambia. Probado en Windows con D3D11 (2026-11-08).
 
 ### Assimp: archivos con solo armadura y clips (`AssimpLoader.cpp`)
@@ -169,6 +170,16 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - Affector nuevo `Collision` (`ParticleCollisionAffector`): las partículas chocan con un plano (en el espacio del nodo padre; en espacio World se transforma cada frame, así que sigue al nodo) y con los `Terrain` cargados (solo `ALIGN_X_Z`), con `bounce`, `dampen`, `lifetime_loss`, `min_kill_speed` y `radius`, como el módulo Collision de Unity. A diferencia de `DeflectorPlane`, mira dónde queda la partícula después del movimiento del frame y empuja afuera las que ya están del otro lado, así que una partícula apoyada no atraviesa la superficie.
 - Va en el componente Terrain porque lee `Ogre::Terrain`: cada `Terrain` se registra en el constructor y se quita en el destructor. La fábrica es estática (no la borra nadie) y se registra con `ParticleCollisionAffector::registerFactory()`, expuesto en `OgreTerrain.i`.
 - API nueva en el componente Terrain y en los bindings: hay que recompilar y regenerar SWIG. Lo usa Argon para `collision` en `ParticleEffect.Define`. Probado en Linux (GL3+); Android compilado; Windows sin recompilar todavía.
+
+### Bindings: `std::set` con SWIG 4.0.0 (`Ogre.i`, `OgreRTShader.i`)
+- Upstream (`42ad27101`) envuelve como `%template` los `std::set` de punteros y de `unsigned short` (`TrackHandleList`, `UniqueTextureSet`, `EntitySet`, `PassSet`, `SubRenderStateSet`). El `std_set.i` de C# de SWIG 4.0.0, la versión que Argon fija en Windows y Linux, genera `ICollection<T>.Add(string)` para cualquier `T`, y esos `.cs` no compilan. Quedan protegidos con `#if !defined(SWIGCSHARP) || SWIG_VERSION >= 0x040002`, así que en C# siguen como tipos opacos (`SWIGTYPE_p_std__setT_...`). `StringSet` no cambia.
+- Al regenerar, SWIG no borra los `.cs` viejos de `build/csharp`: si quedaron `EntitySet.cs` y compañía de un intento anterior, borrar `build/csharp/*.cs` y los `*_wrap.cxx` antes de `RebuildOgre`.
+
+### CMake: FreeType del sistema en Linux (`CMake/Dependencies.cmake`)
+- `Dependencies.cmake` compilaba su propia FreeType estática si no la había encontrado antes (el `find_package` está comentado), y lo hacía en cualquier configure desde cero. En Linux de escritorio, `libOgreOverlay` exportaba esos símbolos `FT_*` y Argon se caía al cargar la primera fuente (segfault al crear `Argon/DefaultTexture`), porque el proceso ya tenía cargada la `libfreetype.so.6` del sistema. Ahora busca la del sistema primero en Linux (no en Android, que no la tiene).
+
+### RTSS: niebla del terreno (`OgreShaderGenerator.h`)
+- Upstream (`49e3ce113`) hizo que `FFPFog` tome el modo de niebla del scheme del `ShaderGenerator` (`getFogMode`) en lugar del scene manager activo, y un scheme no registrado devolvía `FOG_NONE`. Los materiales del terreno se generan fuera de los schemes del RTSS, así que se compilaban sin niebla (en `Examples/TerrainExample` las montañas se veían oscuras, sin la bruma del horizonte). Ahora, sin scheme, `getFogMode` usa el modo del scene manager activo, como antes.
 
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.

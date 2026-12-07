@@ -713,7 +713,6 @@ namespace Ogre
         if(mainChunk->version == 1)
         {
             // Load delta data
-            mDeltaData = OGRE_ALLOC_T(float, numVertices, MEMCATEGORY_GEOMETRY);
             stream.read(mDeltaData, numVertices);
         }
 
@@ -1170,6 +1169,10 @@ namespace Ogre
     //---------------------------------------------------------------------
     float Terrain::getHeightAtTerrainPosition(Real x, Real y) const
     {
+        // clamp to the terrain
+        x = Math::Clamp(x, Real(0), Real(1));
+        y = Math::Clamp(y, Real(0), Real(1));
+
         // get left / bottom points (rounded down)
         Real factor = (Real)mSize - 1.0f;
         Real invFactor = 1.0f / factor;
@@ -3435,7 +3438,7 @@ namespace Ogre
             OGRE_EXCEPT(Exception::ERR_INVALIDPARAMS, 
             "Invalid layer index", "Terrain::getBlendTextureIndex");
 
-        return (layerIndex - 1) % 4;
+        return (layerIndex - 1) / 4;
 
     }
     //---------------------------------------------------------------------
@@ -4032,7 +4035,7 @@ namespace Ogre
 
 
         // discard out of range
-        if (dist * mWorldSize > distanceLimit)
+        if (distanceLimit && dist * mWorldSize > distanceLimit)
             return 0;
 
         Vector3 terrainIntersectPos = terrainRay.getPoint(dist);
