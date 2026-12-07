@@ -217,6 +217,7 @@ namespace Ogre {
             KeyFrame* clonekf = k->_clone(clone);
             clone->mKeyFrames.push_back(clonekf);
         }
+        clone->_keyFrameDataChanged();
     }
     //---------------------------------------------------------------------
     //---------------------------------------------------------------------
@@ -301,7 +302,7 @@ namespace Ogre {
         {
         default:
         case AnimableValue::INT:
-            return any_cast<int>(v) * s;
+            return static_cast<int>(any_cast<int>(v) * s);
         case AnimableValue::REAL:
             return any_cast<Real>(v) * s;
         case AnimableValue::VECTOR2:

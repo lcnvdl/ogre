@@ -16,7 +16,7 @@ This document describes the coding standards all developers are expected to adhe
     <li>Everything must be declared inside the namespace `Ogre`.</li>
 </ol>
 
-## Portablity
+## Portability
 
 <ol>
     <li>All code must be cross platform, ANSI C++. No dependencies on platform-specific headers and / or types are allowed (the only exception is when dealing with platform-specific features like windowing, which must be implemented for each platform separately).</li>
@@ -34,7 +34,6 @@ This document describes the coding standards all developers are expected to adhe
             <li>Use overloaded methods not varargs.</li>
         </ul></li>
     <li>Minimum C++ compiler level is MSVC 14 (VS2015) or gcc 5. Compilers which do not support C++14 properly are not supported.</li>
-    <li>Use the <a href="https://en.cppreference.com/w/cpp/language/pimpl">PImpl idiom</a> to reduce dependencies between classes.</li>
     <li>Always use <a href="https://isocpp.org/wiki/faq/const-correctness">const-correctness</a>. Methods taking non-primitive types as parameters should generally take them as const references, methods returning non-primitive types should generally return them as const references. Declare all methods that do not modify internal state `const`. For lazy-update getter methods, declare the internal state which is lazy-updated `mutable`.</li>
     <li>Prefer `private` over `protected` to encourage encapsulation. Use public interfaces internally too.</li>
     <li>Always declare destructors `virtual` unless the class you are writing should not have any vtable (no other virtual methods).</li>
@@ -48,10 +47,10 @@ This document describes the coding standards all developers are expected to adhe
     <li>Classes, types and structures must be title case (MyNewClass). </li>
     <li>Methods and local variables must be camel case (myNewMethod). </li>
     <li>Member variables should be prefixed with `m` (mInstanceVar), static member variables should be prefixed `ms` (msStaticMemberVar). Do not use any other prefixing such as Hungarian notation.</li>
-    <li>Preprocessor macros must be all upper case and prefixed with OGRE_</li>
+    <li>Preprocessor macros must be prefixed with `Ogre` in any casing (e.g. `OgreAssert` or `OGRE_EXCEPT`) to avoid clashes with other libraries. The convention of all upper case with an `OGRE_` prefix is recommended.</li>
     <li>Enums should be named in title case, enum values should be all upper case</li>
     <li>All classes and methods must be fully documented in English using Doxygen-compatible comments. Use the `@param` and `@return` directives to define inputs and outputs clearly, and `@note` to indicate points of interest.</li>
-    <li>Use verbose, descriptive names for classes, methods, variables - everything except trival counters. Code should be self-describing, don't be obtuse.</li>
+    <li>Use verbose, descriptive names for classes, methods, variables - everything except trivial counters. Code should be self-describing, don't be obtuse.</li>
 </ol>
 
 ## Style issues
