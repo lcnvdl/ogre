@@ -93,35 +93,54 @@ jobs:
         # doxygen warnings check
         cat build/doxygen_warnings.log
         test ! -s build/doxygen_warnings.log
+  # Argon: the Android build Argon uses (Docs/Forja Games/instrucciones-android.txt), C# instead of Java
   android:
     runs-on: ubuntu-22.04
     steps:
     - uses: actions/checkout@v7
+    - name: Install Dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y ninja-build
     - uses: actions/cache@v6
       with:
-        path: android-ndk-r25c
-        key: ${{ runner.os }}-android-ndk-r25c
-    - name: Install Dependencies
-      run: sudo pip3 install swig
+        path: android-ndk-r27d
+        key: ${{ runner.os }}-android-ndk-r27d
+    - name: Cache SWIG 4.0.0
+      id: cache-swig
+      uses: actions/cache@v6
+      with:
+        path: swig-4.0.0-install
+        key: ${{ runner.os }}-swig-4.0.0-csharp
+    # Argon pins SWIG 4.0.0 on every platform, so the generated C# bindings match
+    - name: Build SWIG 4.0.0
+      if: steps.cache-swig.outputs.cache-hit != 'true'
+      run: |
+        curl -sL -o swig-4.0.0.tar.gz https://downloads.sourceforge.net/project/swig/swig/swig-4.0.0/swig-4.0.0.tar.gz
+        echo "e8a39cd6437e342cdcbd5af27a9bf11b62dc9efec9248065debcb8276fcbb925  swig-4.0.0.tar.gz" | sha256sum -c
+        tar xf swig-4.0.0.tar.gz
+        cd swig-4.0.0
+        ./configure --prefix=$GITHUB_WORKSPACE/swig-4.0.0-install --without-pcre --without-alllang --with-csharp
+        make -j $(nproc)
+        make install
+    - name: Install NDK
+      run: |
+        test -d android-ndk-r27d && exit 0
+        curl -sL -o ndk.zip https://dl.google.com/android/repository/android-ndk-r27d-linux.zip
+        unzip -q ndk.zip
     - name: Build
       run: |
-        cmake -P ci-build.cmake
-        cmake --build build -- -j $(nproc)
-      env:
-        ANDROID: true
-    - name: zip SDK
-      id: package
-      run: |
-        [[ $GITHUB_REF = refs/tags/* ]] && VERNAME=${GITHUB_REF##*/} || VERNAME="master"
-        echo "ver=${VERNAME}" >> $GITHUB_OUTPUT
-        cd build/OgreJNI && zip -qr ogre-sdk-android-${VERNAME}-arm64-v8a.zip *
-    - name: upload artifact
-      run: |
-        test ! -n "$CLOUDSMITH_API_KEY" && exit 0
-        pip3 install --upgrade cloudsmith-cli==1.0.0
-        ~/.local/bin/cloudsmith push raw ogrecave/ogre build/OgreJNI/ogre-sdk-android-*-arm64-v8a.zip --republish --version ${{ steps.package.outputs.ver }} -k $CLOUDSMITH_API_KEY
-      env:
-        CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
+        NDK=$GITHUB_WORKSPACE/android-ndk-r27d
+        cmake -S . -B build-android -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake -DANDROID_NDK=$NDK \
+          -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DOGRE_BUILD_COMPONENT_CSHARP=ON \
+          -DOGRE_BUILD_COMPONENT_JAVA=OFF -DOGRE_BUILD_COMPONENT_PYTHON=OFF -DOGRE_BUILD_SAMPLES=OFF \
+          -DOGRE_BUILD_TESTS=OFF -DOGRE_BUILD_PLUGIN_ASSIMP=ON -DOGRE_BUILD_RENDERSYSTEM_VULKAN=OFF \
+          -DOGRE_BUILD_COMPONENT_BULLET=OFF \
+          -DSWIG_EXECUTABLE=$GITHUB_WORKSPACE/swig-4.0.0-install/bin/swig
+        cmake --build build-android --parallel
+        test -f build-android/csharp/libOgre.so
   macos:
     runs-on: macos-15
     steps:
@@ -170,19 +189,46 @@ jobs:
         cmake --build build -- -j $(nproc)
       env:
         WASM: true
-  custombuild:
+  # Argon: the Linux build Argon uses (Docs/Forja Games/instrucciones-linux.txt, ArgonBats/Ogre/RebuildOgre.sh)
+  argon-linux:
     runs-on: ubuntu-22.04
     steps:
+    - uses: actions/checkout@v7
     - name: Install Dependencies
       run: |
         sudo apt update
-        sudo apt install -y libwayland-dev libwayland-egl1 pkg-config libegl-dev \
-          qtwayland5 qtbase5-private-dev
-    - uses: actions/checkout@v7
+        sudo apt install -y ninja-build libfreetype-dev libxrandr-dev libxaw7-dev libx11-dev libxext-dev \
+          libxcursor-dev libxi-dev libxinerama-dev libxss-dev libxfixes-dev libdbus-1-dev libudev-dev \
+          libibus-1.0-dev libgl1-mesa-dev
+    - name: Cache SWIG 4.0.0
+      id: cache-swig
+      uses: actions/cache@v6
+      with:
+        path: swig-4.0.0-install
+        key: ${{ runner.os }}-swig-4.0.0-csharp
+    # Argon pins SWIG 4.0.0 on every platform, so the generated C# bindings match
+    - name: Build SWIG 4.0.0
+      if: steps.cache-swig.outputs.cache-hit != 'true'
+      run: |
+        curl -sL -o swig-4.0.0.tar.gz https://downloads.sourceforge.net/project/swig/swig/swig-4.0.0/swig-4.0.0.tar.gz
+        echo "e8a39cd6437e342cdcbd5af27a9bf11b62dc9efec9248065debcb8276fcbb925  swig-4.0.0.tar.gz" | sha256sum -c
+        tar xf swig-4.0.0.tar.gz
+        cd swig-4.0.0
+        ./configure --prefix=$GITHUB_WORKSPACE/swig-4.0.0-install --without-pcre --without-alllang --with-csharp
+        make -j $(nproc)
+        make install
     - name: Build
       run: |
-        cmake -Bbuild -DOGRE_BUILD_DEPENDENCIES=OFF -DSWIG_EXECUTABLE=none -DOGRE_CONFIG_DOUBLE=ON -DOGRE_ASSERT_MODE=1 -DOGRE_PROFILING=ON -DOGRE_USE_WAYLAND=ON -DOGRE_RESOURCEMANAGER_STRICT=0 .
-        cmake --build build -- -j $(nproc)
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOGRE_BUILD_TESTS=OFF -DOGRE_BUILD_SAMPLES=ON \
+          -DOGRE_BUILD_COMPONENT_CSHARP=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DOGRE_BUILD_PLUGIN_ASSIMP=ON \
+          '-DCMAKE_INSTALL_RPATH=$ORIGIN' -DOGRE_BUILD_COMPONENT_BULLET=OFF \
+          -DSWIG_EXECUTABLE=$GITHUB_WORKSPACE/swig-4.0.0-install/bin/swig
+        cmake --build build --parallel
+        cmake --install build --prefix build/dist/Release
+        # the static SDL2 goes inside OgreBites and FreeType is the system one
+        if readelf -d build/lib/libOgreBites.so.14.6 | grep -q libSDL2; then exit 1; fi
+        readelf -d build/lib/libOgreOverlay.so.14.6 | grep -q libfreetype.so.6
+        test -f build/csharp/OgrePINVOKE.cs
   windows:
     runs-on: windows-2022
     env:

@@ -181,5 +181,8 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 ### RTSS: niebla del terreno (`OgreShaderGenerator.h`)
 - Upstream (`49e3ce113`) hizo que `FFPFog` tome el modo de niebla del scheme del `ShaderGenerator` (`getFogMode`) en lugar del scene manager activo, y un scheme no registrado devolvía `FOG_NONE`. Los materiales del terreno se generan fuera de los schemes del RTSS, así que se compilaban sin niebla (en `Examples/TerrainExample` las montañas se veían oscuras, sin la bruma del horizonte). Ahora, sin scheme, `getFogMode` usa el modo del scene manager activo, como antes.
 
+### CI: jobs con la configuración de Argon (`.github/workflows/ci-build.yml`)
+- `android` compilaba los bindings de Java (OgreJNI) con NDK r25c y `custombuild`, Ogre en doble precisión con Wayland: nada de eso lo usa Argon, y fallaban desde antes del merge de 2026-12. Ahora `android` compila como `instrucciones-android.txt` (NDK r27d, C#, sin Bullet ni Vulkan) y `custombuild` pasa a ser `argon-linux`, como `RebuildOgre.sh` (Release, C#, Assimp, sin Bullet). Los dos compilan SWIG 4.0.0, la versión que fija Argon, y lo guardan en caché. Al traer cambios de upstream, conservar estos dos jobs.
+
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.
