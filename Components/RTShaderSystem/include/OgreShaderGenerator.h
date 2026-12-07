@@ -218,6 +218,11 @@ public:
         if (auto scheme = getScheme(schemeName))
             return scheme->mFogMode;
 
+        // Argon: techniques built outside a registered scheme (the terrain material generator)
+        // follow the active scene manager, as before upstream 49e3ce113.
+        if (mActiveSceneMgr)
+            return mActiveSceneMgr->getFogMode();
+
         return FOG_NONE;
     }
 

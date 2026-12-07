@@ -178,5 +178,8 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 ### CMake: FreeType del sistema en Linux (`CMake/Dependencies.cmake`)
 - `Dependencies.cmake` compilaba su propia FreeType estática si no la había encontrado antes (el `find_package` está comentado), y lo hacía en cualquier configure desde cero. En Linux de escritorio, `libOgreOverlay` exportaba esos símbolos `FT_*` y Argon se caía al cargar la primera fuente (segfault al crear `Argon/DefaultTexture`), porque el proceso ya tenía cargada la `libfreetype.so.6` del sistema. Ahora busca la del sistema primero en Linux (no en Android, que no la tiene).
 
+### RTSS: niebla del terreno (`OgreShaderGenerator.h`)
+- Upstream (`49e3ce113`) hizo que `FFPFog` tome el modo de niebla del scheme del `ShaderGenerator` (`getFogMode`) en lugar del scene manager activo, y un scheme no registrado devolvía `FOG_NONE`. Los materiales del terreno se generan fuera de los schemes del RTSS, así que se compilaban sin niebla (en `Examples/TerrainExample` las montañas se veían oscuras, sin la bruma del horizonte). Ahora, sin scheme, `getFogMode` usa el modo del scene manager activo, como antes.
+
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.
