@@ -101,7 +101,7 @@ jobs:
     - name: Install Dependencies
       run: |
         sudo apt update
-        sudo apt install -y ninja-build
+        sudo apt install -y ninja-build libpcre3-dev
     - uses: actions/cache@v6
       with:
         path: android-ndk-r27d
@@ -111,7 +111,7 @@ jobs:
       uses: actions/cache@v6
       with:
         path: swig-4.0.0-install
-        key: ${{ runner.os }}-swig-4.0.0-csharp
+        key: ${{ runner.os }}-swig-4.0.0-csharp-pcre
     # Argon pins SWIG 4.0.0 on every platform, so the generated C# bindings match
     - name: Build SWIG 4.0.0
       if: steps.cache-swig.outputs.cache-hit != 'true'
@@ -120,7 +120,7 @@ jobs:
         echo "e8a39cd6437e342cdcbd5af27a9bf11b62dc9efec9248065debcb8276fcbb925  swig-4.0.0.tar.gz" | sha256sum -c
         tar xf swig-4.0.0.tar.gz
         cd swig-4.0.0
-        ./configure --prefix=$GITHUB_WORKSPACE/swig-4.0.0-install --without-pcre --without-alllang --with-csharp
+        ./configure --prefix=$GITHUB_WORKSPACE/swig-4.0.0-install --without-alllang --with-csharp
         make -j $(nproc)
         make install
     - name: Install NDK
@@ -199,13 +199,13 @@ jobs:
         sudo apt update
         sudo apt install -y ninja-build libfreetype-dev libxrandr-dev libxaw7-dev libx11-dev libxext-dev \
           libxcursor-dev libxi-dev libxinerama-dev libxss-dev libxfixes-dev libdbus-1-dev libudev-dev \
-          libibus-1.0-dev libgl1-mesa-dev
+          libibus-1.0-dev libgl1-mesa-dev libpcre3-dev
     - name: Cache SWIG 4.0.0
       id: cache-swig
       uses: actions/cache@v6
       with:
         path: swig-4.0.0-install
-        key: ${{ runner.os }}-swig-4.0.0-csharp
+        key: ${{ runner.os }}-swig-4.0.0-csharp-pcre
     # Argon pins SWIG 4.0.0 on every platform, so the generated C# bindings match
     - name: Build SWIG 4.0.0
       if: steps.cache-swig.outputs.cache-hit != 'true'
@@ -214,7 +214,7 @@ jobs:
         echo "e8a39cd6437e342cdcbd5af27a9bf11b62dc9efec9248065debcb8276fcbb925  swig-4.0.0.tar.gz" | sha256sum -c
         tar xf swig-4.0.0.tar.gz
         cd swig-4.0.0
-        ./configure --prefix=$GITHUB_WORKSPACE/swig-4.0.0-install --without-pcre --without-alllang --with-csharp
+        ./configure --prefix=$GITHUB_WORKSPACE/swig-4.0.0-install --without-alllang --with-csharp
         make -j $(nproc)
         make install
     - name: Build
