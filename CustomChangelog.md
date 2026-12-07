@@ -171,5 +171,12 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - Va en el componente Terrain porque lee `Ogre::Terrain`: cada `Terrain` se registra en el constructor y se quita en el destructor. La fábrica es estática (no la borra nadie) y se registra con `ParticleCollisionAffector::registerFactory()`, expuesto en `OgreTerrain.i`.
 - API nueva en el componente Terrain y en los bindings: hay que recompilar y regenerar SWIG. Lo usa Argon para `collision` en `ParticleEffect.Define`. Probado en Linux (GL3+); Android compilado; Windows sin recompilar todavía.
 
+### Bindings: `std::set` con SWIG 4.0.0 (`Ogre.i`, `OgreRTShader.i`)
+- Upstream (`42ad27101`) envuelve como `%template` los `std::set` de punteros y de `unsigned short` (`TrackHandleList`, `UniqueTextureSet`, `EntitySet`, `PassSet`, `SubRenderStateSet`). El `std_set.i` de C# de SWIG 4.0.0, la versión que Argon fija en Windows y Linux, genera `ICollection<T>.Add(string)` para cualquier `T`, y esos `.cs` no compilan. Quedan protegidos con `#if !defined(SWIGCSHARP) || SWIG_VERSION >= 0x040002`, así que en C# siguen como tipos opacos (`SWIGTYPE_p_std__setT_...`). `StringSet` no cambia.
+- Al regenerar, SWIG no borra los `.cs` viejos de `build/csharp`: si quedaron `EntitySet.cs` y compañía de un intento anterior, borrar `build/csharp/*.cs` y los `*_wrap.cxx` antes de `RebuildOgre`.
+
+### CMake: FreeType del sistema en Linux (`CMake/Dependencies.cmake`)
+- `Dependencies.cmake` compilaba su propia FreeType estática si no la había encontrado antes (el `find_package` está comentado), y lo hacía en cualquier configure desde cero. En Linux de escritorio, `libOgreOverlay` exportaba esos símbolos `FT_*` y Argon se caía al cargar la primera fuente (segfault al crear `Argon/DefaultTexture`), porque el proceso ya tenía cargada la `libfreetype.so.6` del sistema. Ahora busca la del sistema primero en Linux (no en Android, que no la tiene).
+
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.

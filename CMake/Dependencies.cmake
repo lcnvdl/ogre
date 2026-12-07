@@ -190,6 +190,12 @@ if(OGRE_BUILD_DEPENDENCIES AND NOT EXISTS ${OGREDEPS_PATH})
     ogre_build_dependency(${PUGIXML_SOURCE_DIR})
 
     #find_package(Freetype)
+    if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
+        # Argon: use the FreeType of the system on desktop Linux. A bundled static FreeType exports
+        # its FT_* symbols from libOgreOverlay, and once the process has loaded the system
+        # libfreetype.so.6 the calls can bind to that other version and crash loading a font.
+        find_package(Freetype)
+    endif()
     if (NOT FREETYPE_FOUND)
         message(STATUS "Building freetype")
         ogre_download_dependency(FREETYPE_SOURCE_DIR freetype-${OGREDEPS_FREETYPE_VERSION}

@@ -6,7 +6,7 @@ Todos los comandos de Ogre se corren desde la raiz del repo (ogre/).
 PASO 1: dependencias del sistema
 sudo apt install swig ninja-build libfreetype-dev libxrandr-dev libxaw7-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxinerama-dev libxss-dev libxfixes-dev libdbus-1-dev libudev-dev libibus-1.0-dev
 
-- No hace falta libassimp-dev: Ogre compila Assimp 6.0.5 estatico (igual que en Windows)
+- No hace falta libassimp-dev: Ogre compila Assimp 6.0.6 estatico (igual que en Windows)
   y queda dentro de Codec_Assimp.so, asi que el juego distribuido no depende del Assimp
   del sistema (cambio del fork en CMake/Dependencies.cmake, ver CustomChangelog.md).
 - No hace falta libsdl2-dev: Ogre compila SDL 2.32.10 estatico y lo mete entero en
@@ -21,6 +21,11 @@ sudo apt install swig ninja-build libfreetype-dev libxrandr-dev libxaw7-dev libx
 - Bullet, pugixml, Assimp y SDL2 los descarga y compila Ogre solo, dentro de build/, durante el paso 2
   (aunque libpugixml-dev este instalado, usa el suyo: no hace falta instalarlo).
   Por eso el primer configure tarda unos 4 minutos y necesita internet.
+- libfreetype-dev es obligatorio: CMake/Dependencies.cmake usa la FreeType del sistema en Linux.
+  Si compilara la suya (estatica), libOgreOverlay exportaria sus simbolos FT_* y el juego se
+  caeria (segfault) al cargar la primera fuente si el proceso ya cargo libfreetype.so.6 del
+  sistema. Comprobar: readelf -d build/lib/libOgreOverlay.so.14.6 | grep freetype (debe decir
+  libfreetype.so.6).
 - Opcional: patchelf (sudo apt install patchelf). El script de Argon lo usa si esta, solo
   para quitar del rpath el /usr/local/lib que agrega CMake. No es necesario.
 
