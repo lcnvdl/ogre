@@ -138,7 +138,8 @@ jobs:
           -DOGRE_BUILD_COMPONENT_JAVA=OFF -DOGRE_BUILD_COMPONENT_PYTHON=OFF -DOGRE_BUILD_SAMPLES=OFF \
           -DOGRE_BUILD_TESTS=OFF -DOGRE_BUILD_PLUGIN_ASSIMP=ON -DOGRE_BUILD_RENDERSYSTEM_VULKAN=OFF \
           -DOGRE_BUILD_COMPONENT_BULLET=OFF \
-          -DSWIG_EXECUTABLE=$GITHUB_WORKSPACE/swig-4.0.0-install/bin/swig
+          -DSWIG_EXECUTABLE=$GITHUB_WORKSPACE/swig-4.0.0-install/bin/swig \
+          -DCMAKE_CSharp_COMPILER=OFF # Argon compiles the .cs with .NET; the runner's Mono would build Ogre.dll
         cmake --build build-android --parallel
         test -f build-android/csharp/libOgre.so
   macos:
@@ -222,7 +223,9 @@ jobs:
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOGRE_BUILD_TESTS=OFF -DOGRE_BUILD_SAMPLES=ON \
           -DOGRE_BUILD_COMPONENT_CSHARP=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DOGRE_BUILD_PLUGIN_ASSIMP=ON \
           '-DCMAKE_INSTALL_RPATH=$ORIGIN' -DOGRE_BUILD_COMPONENT_BULLET=OFF \
-          -DSWIG_EXECUTABLE=$GITHUB_WORKSPACE/swig-4.0.0-install/bin/swig
+          -DSWIG_EXECUTABLE=$GITHUB_WORKSPACE/swig-4.0.0-install/bin/swig \
+          -DCMAKE_CSharp_COMPILER=OFF # Argon compiles the .cs with .NET; the runner's Mono would build Ogre.dll
+        echo "::notice::mcs on the runner: $(command -v mcs || echo none)"
         cmake --build build --parallel || { echo "::error::Ogre build failed"; exit 1; }
         cmake --install build --prefix build/dist/Release
         # the static SDL2 goes inside OgreBites and FreeType is the system one
