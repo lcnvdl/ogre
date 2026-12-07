@@ -110,9 +110,10 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - Los hijos de un contenedor se encolan en el orden de `mChildren` (un `std::map` por nombre): Argon nombra los elementos con el handle rellenado con ceros para que ese orden sea el de creación.
 - Cambia el layout de `OverlayElement`: hay que recompilar todo lo que use el overlay (Bites) y regenerar SWIG. Lo usa Argon para que los hermanos de un `Canvas` se dibujen en orden de creación. Linux y Android sin recompilar todavía.
 
-### Overlay: alto de celda de las fuentes con stb (`OgreFont.cpp`)
+### Overlay: alto de celda de las fuentes TrueType (`OgreFont.cpp`)
 - En la rama sin FreeType, `_prepareFont` calculaba la celda como `alto del glifo más alto * 1.125`, pero `_loadGlyphs` escribe cada glifo desde `mTtfMaxBearingY + r.top`. Las colas (`g`, `j`, `y`, `@`) se pasaban de la celda: salían recortadas y se pintaban en el separador y en la fila siguiente del atlas, lo que se veía como trazos sueltos encima de otras letras.
 - Ahora la celda mide como mínimo `mTtfMaxBearingY + max_descent`. A igual alto de carácter, las fuentes cuya celda crece se ven hasta un 10 % más chicas (Roboto Slab Bold a 64 pt pasa de 97 a 101 texels; Exo2 a 32 pt, de 47 a 52).
+- La rama FreeType (Linux, Android) tenía el mismo problema con su fórmula `2 * rows - bearingY`: ahora también toma como mínimo `mTtfMaxBearingY + max_descent`, con `max_descent = rows - bearingY`.
 - La rama FreeType no cambia. Probado en Windows con D3D11 (2026-11-08).
 
 ### Assimp: archivos con solo armadura y clips (`AssimpLoader.cpp`)

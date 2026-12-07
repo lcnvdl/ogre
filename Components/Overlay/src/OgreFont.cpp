@@ -355,6 +355,7 @@ namespace Ogre
             OGRE_EXCEPT(Exception::ERR_INTERNAL_ERROR, "Could not set char size");
 
         // Calculate maximum width, height and bearing
+        int32 max_descent = 0;
         for (const CodePointRange& range : mCodePointRangeList)
         {
             glyphCount += range.second - range.first + 1;
@@ -362,12 +363,18 @@ namespace Ogre
             {
                 FT_Load_Char( face, cp, FT_LOAD_RENDER );
 
-                max_height = std::max<int32>(2 * face->glyph->bitmap.rows - (face->glyph->metrics.horiBearingY >> 6), max_height);
-                mTtfMaxBearingY = std::max(int(face->glyph->metrics.horiBearingY >> 6), mTtfMaxBearingY);
+                int32 rows = face->glyph->bitmap.rows;
+                int32 bearingY = face->glyph->metrics.horiBearingY >> 6;
+                max_height = std::max<int32>(2 * rows - bearingY, max_height);
+                mTtfMaxBearingY = std::max<int32>(bearingY, mTtfMaxBearingY);
+                max_descent = std::max<int32>(rows - bearingY, max_descent);
                 max_width = std::max<int32>(face->glyph->bitmap.width, max_width);
             }
         }
 
+        // Glyphs are written from the top of the cell at mTtfMaxBearingY - bearingY, so the
+        // cell must reach the deepest descender or it spills into the row below.
+        max_height = std::max<int32>(max_height, mTtfMaxBearingY + max_descent);
         return face;
 #else
         stbtt_fontinfo* font = static_cast<stbtt_fontinfo*>(context);
