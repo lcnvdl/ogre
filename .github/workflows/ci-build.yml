@@ -223,12 +223,18 @@ jobs:
           -DOGRE_BUILD_COMPONENT_CSHARP=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DOGRE_BUILD_PLUGIN_ASSIMP=ON \
           '-DCMAKE_INSTALL_RPATH=$ORIGIN' -DOGRE_BUILD_COMPONENT_BULLET=OFF \
           -DSWIG_EXECUTABLE=$GITHUB_WORKSPACE/swig-4.0.0-install/bin/swig
-        cmake --build build --parallel
+        cmake --build build --parallel || { echo "::error::Ogre build failed"; exit 1; }
         cmake --install build --prefix build/dist/Release
         # the static SDL2 goes inside OgreBites and FreeType is the system one
-        if readelf -d build/lib/libOgreBites.so.14.6 | grep -q libSDL2; then exit 1; fi
-        readelf -d build/lib/libOgreOverlay.so.14.6 | grep -q libfreetype.so.6
-        test -f build/csharp/OgrePINVOKE.cs
+        if readelf -d build/lib/libOgreBites.so.14.6 | grep -q libSDL2; then
+          echo "::error::libOgreBites links the shared SDL2: $(readelf -d build/lib/libOgreBites.so.14.6 | grep NEEDED | tr -s ' ' | tr '\n' ';')"
+          exit 1
+        fi
+        if ! readelf -d build/lib/libOgreOverlay.so.14.6 | grep -q libfreetype.so.6; then
+          echo "::error::libOgreOverlay does not link the system FreeType: $(readelf -d build/lib/libOgreOverlay.so.14.6 | grep NEEDED | tr -s ' ' | tr '\n' ';')"
+          exit 1
+        fi
+        test -f build/csharp/OgrePINVOKE.cs || { echo "::error::the C# bindings were not generated"; exit 1; }
   windows:
     runs-on: windows-2022
     env:
