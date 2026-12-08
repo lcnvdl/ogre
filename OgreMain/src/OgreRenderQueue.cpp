@@ -254,6 +254,12 @@ namespace Ogre {
         bool onlyShadowCasters, 
         VisibleObjectsBoundsInfo* visibleBounds)
     {
+        // Argon: a hidden object is skipped before visiting its renderables and computing its LOD; isVisible() below
+        // would reject it anyway. Scenes with thousands of hidden objects (static batch sources, cells replaced by
+        // impostors) paid that work in every camera and shadow cascade.
+        if (!mo->getVisible())
+            return;
+
         // receiveShadows is a material property, so we can query it before LOD
         // only needed for shadows; getReceivesShadows visits all renderables of the object
         bool receiveShadows = cam->getSceneManager()->isShadowTechniqueInUse() &&
