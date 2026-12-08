@@ -31,6 +31,30 @@ THE SOFTWARE.
 #include "OgreLodStrategy.h"
 
 namespace Ogre {
+    // Argon: the wind of the standard materials stores the base of each plant in this texture coordinate set as a
+    // float3 in the space of the mesh. It is transformed like a position, so every batched vertex keeps the base of
+    // its own instance, and the queued bounds include the mesh bounds, which the engine grows by how far the wind
+    // can move the vertices.
+    static const unsigned short ARGON_WIND_PIVOT_TEXTURE_COORDINATE_SET = 4;
+
+    static bool hasArgonWindPivot(const VertexData* vertexData)
+    {
+        const VertexElement* element = vertexData->vertexDeclaration->findElementBySemantic(
+            VES_TEXTURE_COORDINATES, ARGON_WIND_PIVOT_TEXTURE_COORDINATE_SET);
+        return element && element->getType() == VET_FLOAT3;
+    }
+
+    static AxisAlignedBox transformBounds(const AxisAlignedBox& bounds, const Vector3& position,
+        const Quaternion& orientation, const Vector3& scale)
+    {
+        AxisAlignedBox transformed;
+        for (const Vector3& corner : bounds.getAllCorners())
+        {
+            transformed.merge((orientation * (corner * scale)) + position);
+        }
+        return transformed;
+    }
+
 
     #define REGION_RANGE 1024
     #define REGION_HALF_RANGE 512
@@ -298,6 +322,10 @@ namespace Ogre {
             q->worldBounds = calculateBounds(
                 (*q->geometryLodList)[0].vertexData,
                     position, orientation, scale);
+            if (hasArgonWindPivot((*q->geometryLodList)[0].vertexData) && msh->getBounds().isFinite())
+            {
+                q->worldBounds.merge(transformBounds(msh->getBounds(), position, orientation, scale));
+            }
 
             mQueuedSubMeshes.push_back(q);
         }
@@ -1523,6 +1551,26 @@ namespace Ogre {
                             *pDstReal++ = tmp.x;
                             *pDstReal++ = tmp.y;
                             *pDstReal++ = tmp.z;
+                            break;
+                        case VES_TEXTURE_COORDINATES:
+                            if (elem.getIndex() == ARGON_WIND_PIVOT_TEXTURE_COORDINATE_SET &&
+                                elem.getType() == VET_FLOAT3)
+                            {
+                                tmp.x = *pSrcReal++;
+                                tmp.y = *pSrcReal++;
+                                tmp.z = *pSrcReal++;
+                                tmp = (geom->orientation * (tmp * geom->scale)) +
+                                    geom->position;
+                                tmp -= regionCentre;
+                                *pDstReal++ = tmp.x;
+                                *pDstReal++ = tmp.y;
+                                *pDstReal++ = tmp.z;
+                            }
+                            else
+                            {
+                                memcpy(pDstReal, pSrcReal,
+                                        VertexElement::getTypeSize(elem.getType()));
+                            }
                             break;
                         case VES_NORMAL:
                         case VES_TANGENT:
