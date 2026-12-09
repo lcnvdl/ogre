@@ -39,7 +39,18 @@ namespace Ogre
         void getShadowCamera(const SceneManager* sm, const Camera* cam, const Viewport* vp,
                              const Light* light, Camera* texCam, size_t iteration) const override;
 
+        /** Extends the culling camera of each split this distance further towards the light, so the casters
+            beyond the near plane of the shadow camera still cast into it (the long shadows of a low sun).
+            Their depth must be clamped to the near plane, by the depth clamp of the render system or by the
+            caster vertex program ("pancaking"), or they are clipped. The projection does not change, so the
+            depth precision does not either, but every split draws more casters. Defaults to 0.
+        */
+        void setCasterExtrusion(Real distance) { mCasterExtrusion = distance; }
+        Real getCasterExtrusion() const { return mCasterExtrusion; }
+
     private:
+        Real mCasterExtrusion = 0;
+
         void getShadowCameraForCascade(const SceneManager* sm, const Camera* cam, const Viewport* vp,
                                        const Light* light, Camera* texCam, size_t iteration, Real nearSplit,
                                        Real farSplit) const;

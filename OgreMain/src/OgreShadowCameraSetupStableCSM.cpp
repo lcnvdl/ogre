@@ -94,7 +94,13 @@ namespace Ogre
         Vector3 pos = cam->getDerivedPosition() + cam->getDerivedOrientation() * localPos;
 
         diameter *= (Real)1.01; // allow some boundary pixels for filtering
-        pos += dir * 0.5 * (farClip - nearClip); // pull light back so we can see the scene
+
+        // The depth range is the clip range of the light, or the sphere of the split if it is wider (a wide field of
+        // view), so the receivers on its far side are not beyond the far plane.
+        Real lightClipRange = farClip - nearClip;
+        Real depthRange = std::max(lightClipRange, diameter);
+        texCam->setFarClipDistance(nearClip + depthRange);
+        pos += dir * 0.5 * depthRange; // pull light back so we can see the scene
 
         texCam->setOrthoWindowWidth(diameter);
 
@@ -113,14 +119,23 @@ namespace Ogre
         // The shadow renderer culls the casters with its own camera, which covers twice the shadow far distance
         // for every cascade, so each cascade drew the casters of all the others. That camera hangs from the same
         // node, so giving it the box of the cascade culls each cascade to what it can draw.
+        // With a caster extrusion the culling box also reaches that far towards the light (setCasterExtrusion).
         if (auto cullCam = dynamic_cast<Camera*>(texCam->getCullingFrustum()))
         {
-            cullCam->setCustomViewMatrix(false);
+            if (mCasterExtrusion > 0)
+            {
+                Vector3 cullPosition = pos + dir * mCasterExtrusion;
+                cullCam->setCustomViewMatrix(true, Math::makeViewMatrix(cullPosition, Quaternion(rot)));
+            }
+            else
+            {
+                cullCam->setCustomViewMatrix(false);
+            }
             cullCam->setCustomProjectionMatrix(false);
             cullCam->setProjectionType(PT_ORTHOGRAPHIC);
             cullCam->setOrthoWindow(texCam->getOrthoWindowWidth(), texCam->getOrthoWindowHeight());
             cullCam->setNearClipDistance(nearClip);
-            cullCam->setFarClipDistance(farClip);
+            cullCam->setFarClipDistance(nearClip + depthRange + mCasterExtrusion);
         }
     }
 }
