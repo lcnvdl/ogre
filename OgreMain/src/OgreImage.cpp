@@ -28,6 +28,7 @@ THE SOFTWARE.
 #include "OgreStableHeaders.h"
 #include "OgreImage.h"
 #include "OgreImageResampler.h"
+#include "OgreImageFilteredResampler.h"
 
 namespace Ogre {
     //-----------------------------------------------------------------------------
@@ -364,6 +365,31 @@ namespace Ogre {
         Image::scale(temp.getPixelBox(), getPixelBox(), filter);
     }
     //-----------------------------------------------------------------------
+    bool Image::limitSize(uint32 maximumSize, Filter filter)
+    {
+        OgreAssert(maximumSize > 0, "maximumSize must be greater than zero");
+        uint32 longestSide = std::max(mWidth, mHeight);
+        if (!mBuffer || longestSide <= maximumSize)
+            return false;
+
+        if (PixelUtil::isCompressed(mFormat) || mDepth != 1 || getNumFaces() != 1)
+        {
+            LogManager::getSingleton().logWarning("Image::limitSize - only uncompressed 2D images can be resized");
+            return false;
+        }
+
+        uint32 width = std::max(1u, uint32((uint64(mWidth) * maximumSize + longestSide / 2) / longestSide));
+        uint32 height = std::max(1u, uint32((uint64(mHeight) * maximumSize + longestSide / 2) / longestSide));
+        Image scaled(mFormat, width, height);
+        scale(getPixelBox(), scaled.getPixelBox(), filter);
+
+        freeMemory();
+        mAutoDelete = true;
+        mBuffer = NULL;
+        *this = scaled;
+        return true;
+    }
+    //-----------------------------------------------------------------------
     void Image::scale(const PixelBox &src, const PixelBox &scaled, Filter filter) 
     {
         assert(PixelUtil::isAccessible(src.format));
@@ -447,6 +473,13 @@ namespace Ogre {
                 // non-optimized: floating-point math, performs conversion but always works
                 LinearResampler::scale(src, scaled);
             }
+            break;
+
+        case FILTER_BOX:
+        case FILTER_TRIANGLE:
+        case FILTER_MITCHELL:
+        case FILTER_CATMULL_ROM:
+            scaleFiltered(src, scaled, filter);
             break;
         }
     }

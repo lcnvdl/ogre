@@ -211,6 +211,17 @@ namespace Ogre {
         mFreshFromDisk = DataStreamPtr(OGRE_NEW MemoryDataStream(mName,mFreshFromDisk));
     }
     //-----------------------------------------------------------------------
+    void Mesh::setLoaderOption(const String& name, const String& value)
+    {
+        static const String KEY = "_AssimpLoaderOptions";
+        BinaryOptionList options;
+        const Any& current = mUserObjectBindings.getUserAny(KEY);
+        if (current.has_value())
+            options = any_cast<BinaryOptionList>(current);
+        options[name] = value;
+        mUserObjectBindings.setUserAny(KEY, options);
+    }
+    //-----------------------------------------------------------------------
     void Mesh::unprepareImpl()
     {
         mFreshFromDisk.reset();

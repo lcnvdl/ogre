@@ -962,6 +962,13 @@ namespace Ogre {
         UserObjectBindings& getUserObjectBindings() { return mUserObjectBindings; }
         /// @overload
         const UserObjectBindings& getUserObjectBindings() const { return mUserObjectBindings; }
+
+        /** Sets an option for the codec that loads this mesh, applied the next time it is loaded.
+
+            Codec_Assimp supports, among others, `maximumTextureSize` (longest side in pixels of the textures of the
+            model, 0 keeps them as they are) and `textureFilter` (the number of an Image::Filter).
+        */
+        void setLoaderOption(const String& name, const String& value);
     };
 
     /** @} */

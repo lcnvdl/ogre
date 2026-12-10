@@ -196,6 +196,13 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 ### CI: jobs con la configuración de Argon (`.github/workflows/ci-build.yml`)
 - `android` compilaba los bindings de Java (OgreJNI) con NDK r25c y `custombuild`, Ogre en doble precisión con Wayland: nada de eso lo usa Argon, y fallaban desde antes del merge de 2026-12. Ahora `android` compila como `instrucciones-android.txt` (NDK r27d, C#, sin Bullet ni Vulkan) y `custombuild` pasa a ser `argon-linux`, como `RebuildOgre.sh` (Release, C#, Assimp, sin Bullet). Los dos compilan SWIG 4.0.0, la versión que fija Argon, con PCRE (`Ogre.i` usa `%rename` con regex), y lo guardan en caché. Al traer cambios de upstream, conservar estos dos jobs.
 
+### Main/Assimp: tamaño máximo de texturas (`OgreImage.h/.cpp`, `OgreImageFilteredResampler.h/.cpp`, `stb_image_resize2.h`, `OgreMesh.h/.cpp`, `AssimpLoader.cpp`)
+- `stb_image_resize2.h` v2.51 (commit `a4f303e34` de `nothings/stb_image_resize`, sin cambios), compilado con símbolos estáticos en `OgreImageFilteredResampler.cpp`. El repo `nothings/stb` ya no lo mantiene: su copia en `deprecated/` es vieja.
+- `Image::Filter` suma `FILTER_BOX`, `FILTER_TRIANGLE`, `FILTER_MITCHELL` y `FILTER_CATMULL_ROM`, que `Image::scale` resuelve con stb. Los valores anteriores y su resultado no cambian. `Image::limitSize(maximumSize, filter)` achica una imagen 2D sin comprimir conservando la proporción.
+- `Mesh::setLoaderOption(name, value)` escribe el `_AssimpLoaderOptions` que `AssimpLoader` ya leía, porque desde SWIG no se puede crear ese `Any`. No agrega miembros a `Mesh`.
+- `AssimpLoader`: opciones `maximumTextureSize` (0 = enteras) y `textureFilter` (número de `Image::Filter`), para las texturas embebidas y las que el modelo nombra por archivo. Sin la opción, carga como antes. Si la textura existe con otro límite, reemplaza su contenido y conserva el recurso.
+- API nueva en los bindings: hay que recompilar y regenerar SWIG. Test: `Image.LimitSize` en `Tests/OgreMain/src/General.cpp`. Compilado y probado en Windows (D3D11); Linux y Android sin compilar.
+
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.
 

@@ -426,7 +426,15 @@ namespace Ogre {
         {
             FILTER_NEAREST,
             FILTER_LINEAR,
-            FILTER_BILINEAR = FILTER_LINEAR
+            FILTER_BILINEAR = FILTER_LINEAR,
+            /// averages the covered source pixels
+            FILTER_BOX,
+            /// like bilinear, but covers every source pixel when downsampling
+            FILTER_TRIANGLE,
+            /// Mitchell-Netravali with B=1/3, C=1/3. Good default for downsampling
+            FILTER_MITCHELL,
+            /// sharper than Mitchell, with slight ringing at hard edges
+            FILTER_CATMULL_ROM
         };
         /** Scale a 1D, 2D or 3D image volume. 
             @param  src         PixelBox containing the source pointer, dimensions and format
@@ -439,6 +447,13 @@ namespace Ogre {
         
         /** Resize a 2D image, applying the appropriate filter. */
         void resize(ushort width, ushort height, Filter filter = FILTER_BILINEAR);
+
+        /** Downsample a 2D image so its longest side is at most maximumSize, keeping the aspect ratio.
+
+            Images that already fit are left untouched. So are compressed, cube and volume images, with a warning.
+            @return whether the image was resized
+        */
+        bool limitSize(uint32 maximumSize, Filter filter = FILTER_MITCHELL);
         
         /// Static function to calculate size in bytes from the number of mipmaps, faces and the dimensions
         static size_t calculateSize(uint32 mipmaps, uint32 faces, uint32 width, uint32 height, uint32 depth, PixelFormat format);

@@ -846,6 +846,51 @@ TEST(Image, Resize)
 }
 
 
+TEST(Image, LimitSize)
+{
+    LogManager logMgr;
+    logMgr.createLog("LimitSize.log", true, false, true);
+
+    for (auto format : {PF_L8, PF_BYTE_LA, PF_BYTE_RGB, PF_BYTE_RGBA, PF_FLOAT32_RGBA, PF_L16})
+    {
+        for (auto filter : {Image::FILTER_NEAREST, Image::FILTER_BILINEAR, Image::FILTER_BOX, Image::FILTER_TRIANGLE,
+                            Image::FILTER_MITCHELL, Image::FILTER_CATMULL_ROM})
+        {
+            Image img(format, 256, 100);
+            img.setTo(ColourValue(0.5, 0.5, 0.5, 1));
+            ASSERT_FALSE(img.limitSize(256, filter));
+            ASSERT_TRUE(img.limitSize(64, filter));
+            EXPECT_EQ(img.getWidth(), 64u);
+            EXPECT_EQ(img.getHeight(), 25u);
+            EXPECT_EQ(img.getFormat(), format);
+            EXPECT_NEAR(img.getColourAt(0, 0, 0).r, 0.5, 0.01);
+            EXPECT_NEAR(img.getColourAt(63, 24, 0).r, 0.5, 0.01);
+        }
+    }
+
+    // the sides never reach zero
+    Image line(PF_L8, 1024, 1);
+    line.setTo(ColourValue::White);
+    ASSERT_TRUE(line.limitSize(16));
+    EXPECT_EQ(line.getHeight(), 1u);
+
+    // transparent black does not darken the opaque colour
+    Image cutout(PF_BYTE_RGBA, 64, 64);
+    for (uint32 y = 0; y < 64; y++)
+        for (uint32 x = 0; x < 64; x++)
+            cutout.setColourAt((x / 4) % 2 ? ColourValue(1, 1, 1, 1) : ColourValue(0, 0, 0, 0), x, y, 0);
+    ASSERT_TRUE(cutout.limitSize(8, Image::FILTER_BOX));
+    EXPECT_NEAR(cutout.getColourAt(4, 4, 0).r, 1, 0.02);
+    EXPECT_NEAR(cutout.getColourAt(4, 4, 0).a, 0.5, 0.05);
+
+    // borrowed pixels are not freed nor modified
+    std::vector<uchar> pixels(64 * 64, 200);
+    Image borrowed(PF_L8, 64, 64, 1, pixels.data(), false);
+    ASSERT_TRUE(borrowed.limitSize(16));
+    EXPECT_EQ(borrowed.getWidth(), 16u);
+    EXPECT_EQ(pixels[0], 200);
+}
+
 TEST(Image, Combine)
 {
     ResourceGroupManager mgr;

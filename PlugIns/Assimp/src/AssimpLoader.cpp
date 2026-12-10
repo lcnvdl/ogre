@@ -347,6 +347,95 @@ Vector3 componentwiseDivide(const Vector3& num, const Vector3& den)
                    den.y != 0 ? num.y / den.y : num.y,
                    den.z != 0 ? num.z / den.z : num.z);
 }
+
+/// the maximumTextureSize and textureFilter options of the mesh
+struct TextureLimit
+{
+    bool enabled = false;
+    uint32 maximumSize = 0;
+    Image::Filter filter = Image::FILTER_MITCHELL;
+};
+
+struct AppliedTextureLimit
+{
+    ResourceHandle handle;
+    uint32 maximumSize;
+    Image::Filter filter;
+};
+
+/// limits of the textures loaded here, so meshes that share them, or that are reloaded, only load them again if the limit changed
+std::map<std::pair<String, String>, AppliedTextureLimit> appliedTextureLimits;
+
+/// without the option any existing texture is kept, as loaded by whoever came first
+bool isTextureReady(const String& name, const String& group, const TextureLimit& limit)
+{
+    auto texture = TextureManager::getSingleton().getByName(name, group);
+    if (!texture || !limit.enabled)
+        return bool(texture);
+
+    auto applied = appliedTextureLimits.find({group, name});
+    if (applied == appliedTextureLimits.end() || applied->second.handle != texture->getHandle())
+        return limit.maximumSize == 0 && texture->isLoaded();
+
+    return applied->second.maximumSize == limit.maximumSize && applied->second.filter == limit.filter;
+}
+
+void loadTexture(const String& name, const String& group, Image& image, const TextureLimit& limit)
+{
+    auto& textureManager = TextureManager::getSingleton();
+    if (limit.maximumSize > 0)
+        image.limitSize(limit.maximumSize, limit.filter);
+
+    auto texture = textureManager.getByName(name, group);
+    if (texture)
+    {
+        // Keep the resource, as the materials already point to it
+        texture->unload();
+        texture->setNumMipmaps(textureManager.getDefaultNumMipmaps());
+        texture->loadImage(image);
+    }
+    else
+    {
+        texture = textureManager.loadImage(name, group, image);
+    }
+
+    if (limit.enabled)
+        appliedTextureLimits[{group, name}] = {texture->getHandle(), limit.maximumSize, limit.filter};
+}
+
+/// Load the texture files the materials refer to, which Ogre would otherwise load at full size with the material
+void loadExternalTextures(const aiScene* scene, const String& group, const TextureLimit& limit)
+{
+    aiTextureType metalRoughnessType = aiTextureType_UNKNOWN;
+    // see createMaterial
+    if(metalRoughnessType = AI_MATKEY_GLTF_PBRMETALLICROUGHNESS_METALLICROUGHNESS_TEXTURE) {}
+
+    for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
+    {
+        for (auto type : {aiTextureType_DIFFUSE, aiTextureType_EMISSIVE, aiTextureType_NORMALS, metalRoughnessType})
+        {
+            aiString path;
+            if (scene->mMaterials[i]->GetTexture(type, 0, &path) != AI_SUCCESS || scene->GetEmbeddedTexture(path.C_Str()))
+                continue;
+
+            String name, directory;
+            StringUtil::splitFilename(String(path.data), name, directory);
+            if (isTextureReady(name, group, limit))
+                continue;
+
+            try
+            {
+                Image image;
+                image.load(name, group);
+                loadTexture(name, group, image, limit);
+            }
+            catch (Exception& e)
+            {
+                LogManager::getSingleton().logError("Could not limit the size of texture " + name + " - " + e.getDescription());
+            }
+        }
+    }
+}
 } // namespace
 
 AssimpLoader::AssimpLoader()
@@ -384,6 +473,7 @@ bool AssimpLoader::_load(const char* name, Assimp::Importer& importer, Mesh* mes
 
     float maxEdgeAngle = options.maxEdgeAngle;
     int postProcessSteps = options.postProcessSteps;
+    TextureLimit textureLimit;
     auto optsAny = mesh->getUserObjectBindings().getUserAny("_AssimpLoaderOptions");
     if(optsAny.has_value())
     {
@@ -400,6 +490,17 @@ bool AssimpLoader::_load(const char* name, Assimp::Importer& importer, Mesh* mes
             StringConverter::parse(strOpts["postProcessSteps"], postProcessSteps);
         if(strOpts.find("cutAnimation") != strOpts.end())
             mLoaderParams |= LP_CUT_ANIMATION_WHERE_NO_FURTHER_CHANGE;
+        if(strOpts.find("maximumTextureSize") != strOpts.end())
+        {
+            textureLimit.enabled = true;
+            StringConverter::parse(strOpts["maximumTextureSize"], textureLimit.maximumSize);
+        }
+        if(strOpts.find("textureFilter") != strOpts.end())
+        {
+            int filter = textureLimit.filter;
+            StringConverter::parse(strOpts["textureFilter"], filter);
+            textureLimit.filter = Image::Filter(filter);
+        }
     }
 
     uint32 flags = aiProcessPreset_TargetRealtime_Fast | aiProcess_TransformUVCoords | aiProcess_FlipUVs;
@@ -463,7 +564,7 @@ bool AssimpLoader::_load(const char* name, Assimp::Importer& importer, Mesh* mes
         const aiTexture* tex = scene->mTextures[i];
         auto texname =
             StringUtil::format("%s%s%d.%s", mesh->getName().c_str(), tex->mFilename.C_Str(), i, tex->achFormatHint);
-        if (TextureManager::getSingleton().resourceExists(texname, mesh->getGroup()))
+        if (isTextureReady(texname, mesh->getGroup(), textureLimit))
             continue;
 
         Image img;
@@ -488,8 +589,11 @@ bool AssimpLoader::_load(const char* name, Assimp::Importer& importer, Mesh* mes
             img.loadDynamicImage((uchar*)tex->pcData, tex->mWidth, tex->mHeight, PF_A8R8G8B8);
         }
 
-        TextureManager::getSingleton().loadImage(texname, mesh->getGroup(), img);
+        loadTexture(texname, mesh->getGroup(), img, textureLimit);
     }
+
+    if (textureLimit.enabled)
+        loadExternalTextures(scene, mesh->getGroup(), textureLimit);
 
     auto aabb = loadDataFromNode(scene, scene->mRootNode, mesh);
     // We must indicate the bounding box
