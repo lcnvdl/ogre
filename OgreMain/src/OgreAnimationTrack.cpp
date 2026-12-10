@@ -41,6 +41,21 @@ namespace Ogre {
                 return kf->getTime() < kf2->getTime();
             }
         };
+
+        // Share of a key frame scale applied with a weight below 1. The animations blended on a node multiply their
+        // scales, so the share is s^weight: two animations with the same scale s and weights adding up to 1 give
+        // exactly s. A linear share (1 + (s - 1) * weight) multiplied that way gives far more than s when s is far
+        // from 1, as with key frames that undo a scaled ancestor baked into the binding pose (a glTF armature scaled
+        // by 0.0038 grew about 65 times halfway through a cross fade). A component of exactly 1 stays exactly 1. The
+        // power is not defined for a scale of 0 or below (a hidden or mirrored node), so those keep the linear share.
+        Real weightedScaleComponent(Real scale, Real weight)
+        {
+            if (scale == 1.0f)
+                return 1.0f;
+            if (scale <= 0.0f)
+                return Math::lerp(Real(1.0f), scale, weight);
+            return std::pow(scale, weight);
+        }
     }
     //---------------------------------------------------------------------
     //---------------------------------------------------------------------
@@ -507,7 +522,8 @@ namespace Ogre {
             if (scl != 1.0f)
                 scale = Math::lerp(Vector3::UNIT_SCALE, scale, scl);
             else if (weight != 1.0f)
-                scale = Math::lerp(Vector3::UNIT_SCALE, scale, weight);
+                scale = Vector3(weightedScaleComponent(scale.x, weight), weightedScaleComponent(scale.y, weight),
+                                weightedScaleComponent(scale.z, weight));
         }
         node->scale(scale);
 

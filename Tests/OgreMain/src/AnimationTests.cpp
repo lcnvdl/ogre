@@ -51,3 +51,54 @@ TEST(AnimationTests, CloneSplineNodeTrack)
 
     EXPECT_TRUE(actual.getTranslate().positionEquals(expected.getTranslate()));
 }
+
+namespace
+{
+    struct ScaleTestNode : public Node
+    {
+        Node* createChildImpl() override { return NULL; }
+        Node* createChildImpl(const String&) override { return NULL; }
+    };
+
+    Vector3 applyScales(const Vector3& scale, Real firstWeight, Real secondWeight)
+    {
+        Animation first("first", 1);
+        Animation second("second", 1);
+        first.createNodeTrack(0)->createNodeKeyFrame(0)->setScale(scale);
+        second.createNodeTrack(0)->createNodeKeyFrame(0)->setScale(scale);
+        ScaleTestNode node;
+        first.getNodeTrack(0)->applyToNode(&node, first._getTimeIndex(0), firstWeight);
+        if (secondWeight > 0)
+            second.getNodeTrack(0)->applyToNode(&node, second._getTimeIndex(0), secondWeight);
+        return node.getScale();
+    }
+}
+
+//--------------------------------------------------------------------------
+TEST(AnimationTests, BlendedScalesMultiplyBackToTheKeyFrameScale)
+{
+    // Key frames that undo an armature scaled by 0.0038 baked into the binding pose: two animations cross fading
+    // halfway must keep that scale instead of growing about 65 times.
+    Vector3 scale(262.83f, 262.83f, 262.83f);
+    Vector3 blended = applyScales(scale, 0.5f, 0.5f);
+    EXPECT_NEAR(1.0f, blended.x / scale.x, 1e-4f);
+    blended = applyScales(scale, 0.3f, 0.7f);
+    EXPECT_NEAR(1.0f, blended.y / scale.y, 1e-4f);
+}
+
+TEST(AnimationTests, FullWeightAndUnitScaleComponentsAreUnchanged)
+{
+    EXPECT_EQ(Vector3(2, 3, 4), applyScales(Vector3(2, 3, 4), 1, 0));
+    Vector3 partial = applyScales(Vector3(1, 4, 1), 0.5f, 0);
+    EXPECT_EQ(1.0f, partial.x);
+    EXPECT_NEAR(2.0f, partial.y, 1e-5f);
+    EXPECT_EQ(1.0f, partial.z);
+}
+
+TEST(AnimationTests, ScalesOfZeroOrBelowKeepTheLinearShare)
+{
+    Vector3 blended = applyScales(Vector3(-2, 0, 1), 0.5f, 0);
+    EXPECT_NEAR(-0.5f, blended.x, 1e-6f);
+    EXPECT_NEAR(0.5f, blended.y, 1e-6f);
+    EXPECT_EQ(1.0f, blended.z);
+}
