@@ -170,6 +170,8 @@ namespace Ogre {
                 float depth = 1.0f, unsigned short stencil = 0) override;
             HardwareOcclusionQuery* createHardwareOcclusionQuery(void) override;
 
+            HardwareTimerQuery* createHardwareTimerQuery(void) override;
+
             // ----------------------------------
             // GLES2RenderSystem specific members
             // ----------------------------------        

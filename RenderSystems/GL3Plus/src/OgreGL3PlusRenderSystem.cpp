@@ -39,6 +39,7 @@ Copyright (c) 2000-2014 Torus Knot Software Ltd
 #include "OgreGpuProgramManager.h"
 #include "OgreException.h"
 #include "OgreGL3PlusHardwareOcclusionQuery.h"
+#include "OgreGL3PlusHardwareTimerQuery.h"
 #include "OgreGLDepthBufferCommon.h"
 #include "OgreGL3PlusHardwarePixelBuffer.h"
 #include "OgreGLContext.h"
@@ -854,6 +855,16 @@ namespace Ogre {
     {
         GL3PlusHardwareOcclusionQuery* ret = new GL3PlusHardwareOcclusionQuery();
         mHwOcclusionQueries.push_back(ret);
+        return ret;
+    }
+
+    HardwareTimerQuery* GL3PlusRenderSystem::createHardwareTimerQuery(void)
+    {
+        if (!hasMinGLVersion(3, 3) && !checkExtension("GL_ARB_timer_query"))
+            return NULL;
+
+        GL3PlusHardwareTimerQuery* ret = new GL3PlusHardwareTimerQuery();
+        mHwTimerQueries.push_back(ret);
         return ret;
     }
 

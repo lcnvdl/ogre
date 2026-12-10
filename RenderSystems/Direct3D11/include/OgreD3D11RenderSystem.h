@@ -69,6 +69,7 @@ namespace Ogre
 
         /// Direct3D rendering device
         D3D11Device     mDevice;
+        std::shared_ptr<D3D11TimerDisjoint> mOpenTimerDisjoint;
 
         /// List of D3D drivers installed (video cards)
         D3D11DriverList* mDriverList;
@@ -281,6 +282,12 @@ namespace Ogre
             const ColourValue& colour = ColourValue::Black, 
             float depth = 1.0f, unsigned short stencil = 0);
         HardwareOcclusionQuery* createHardwareOcclusionQuery(void);
+        HardwareTimerQuery* createHardwareTimerQuery(void) override;
+
+        /// The timestamp disjoint query of the current frame, opened by the first timer query that begins in it
+        std::shared_ptr<D3D11TimerDisjoint> _getTimerDisjoint();
+        /// Closes the timestamp disjoint query of the frame, if a timer query opened one; called before presenting
+        void _closeTimerDisjoint();
         Real getMinimumDepthInputValue(void);
         Real getMaximumDepthInputValue(void);
 

@@ -137,6 +137,7 @@ namespace Ogre {
     class HardwareBuffer;
     class HardwareIndexBuffer;
     class HardwareOcclusionQuery;
+    class HardwareTimerQuery;
     class HardwareVertexBuffer;
     class HardwarePixelBuffer;
     class HighLevelGpuProgram;

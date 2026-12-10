@@ -44,6 +44,7 @@ THE SOFTWARE.
 #include "OgreD3D11HLSLProgramFactory.h"
 
 #include "OgreD3D11HardwareOcclusionQuery.h"
+#include "OgreD3D11HardwareTimerQuery.h"
 #include "OgreD3D11MultiRenderTarget.h"
 #include "OgreD3D11HLSLProgram.h"
 
@@ -671,6 +672,7 @@ namespace Ogre
     //---------------------------------------------------------------------
     void D3D11RenderSystem::shutdown()
     {
+        mOpenTimerDisjoint.reset();
         RenderSystem::shutdown();
 
         mRenderSystemWasInited = false;
@@ -2489,6 +2491,28 @@ namespace Ogre
         D3D11HardwareOcclusionQuery* ret = new D3D11HardwareOcclusionQuery (mDevice); 
         mHwOcclusionQueries.push_back(ret);
         return ret;
+    }
+    //---------------------------------------------------------------------
+    HardwareTimerQuery* D3D11RenderSystem::createHardwareTimerQuery(void)
+    {
+        D3D11HardwareTimerQuery* ret = new D3D11HardwareTimerQuery(mDevice, *this);
+        mHwTimerQueries.push_back(ret);
+        return ret;
+    }
+    //---------------------------------------------------------------------
+    std::shared_ptr<D3D11TimerDisjoint> D3D11RenderSystem::_getTimerDisjoint()
+    {
+        if (!mOpenTimerDisjoint)
+            mOpenTimerDisjoint = std::make_shared<D3D11TimerDisjoint>(mDevice);
+        return mOpenTimerDisjoint;
+    }
+    //---------------------------------------------------------------------
+    void D3D11RenderSystem::_closeTimerDisjoint()
+    {
+        if (!mOpenTimerDisjoint)
+            return;
+        mOpenTimerDisjoint->close();
+        mOpenTimerDisjoint.reset();
     }
     //---------------------------------------------------------------------
     Real D3D11RenderSystem::getMinimumDepthInputValue(void)

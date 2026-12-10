@@ -63,6 +63,7 @@ THE SOFTWARE.
 #include "OgreHardwareIndexBuffer.h"
 #include "OgreHardwarePixelBuffer.h"
 #include "OgreHardwareOcclusionQuery.h"
+#include "OgreHardwareTimerQuery.h"
 #include "OgreHardwareVertexBuffer.h"
 #include "OgreHardwarePixelBuffer.h"
 #include "OgreHighLevelGpuProgram.h"

@@ -34,6 +34,7 @@ THE SOFTWARE.
 //  simple functions which can have a base implementation
 
 #include "OgreHardwareOcclusionQuery.h"
+#include "OgreHardwareTimerQuery.h"
 #include "OgreComponents.h"
 
 #ifdef OGRE_BUILD_COMPONENT_RTSHADERSYSTEM
@@ -573,6 +574,12 @@ namespace Ogre {
         }
         mHwOcclusionQueries.clear();
 
+        for (auto& q : mHwTimerQueries)
+        {
+            OGRE_DELETE q;
+        }
+        mHwTimerQueries.clear();
+
         _cleanupDepthBuffers();
 
         // Remove all the render targets. Destroy primary target last since others may depend on it.
@@ -768,6 +775,17 @@ namespace Ogre {
         {
             mHwOcclusionQueries.erase(i);
             OGRE_DELETE hq;
+        }
+    }
+    //-----------------------------------------------------------------------
+    void RenderSystem::destroyHardwareTimerQuery(HardwareTimerQuery *query)
+    {
+        auto end = mHwTimerQueries.end();
+        auto i = std::find(mHwTimerQueries.begin(), end, query);
+        if (i != end)
+        {
+            mHwTimerQueries.erase(i);
+            OGRE_DELETE query;
         }
     }
     //-----------------------------------------------------------------------

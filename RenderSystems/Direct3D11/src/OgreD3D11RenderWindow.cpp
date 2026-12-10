@@ -543,6 +543,7 @@ namespace Ogre
     {
         D3D11RenderSystem* rsys = static_cast<D3D11RenderSystem*>(Root::getSingleton().getRenderSystem());
         rsys->fireDeviceEvent(&mDevice,"BeforeDevicePresent",this);
+        rsys->_closeTimerDisjoint();
 
         if( !mDevice.isNull() )
         {

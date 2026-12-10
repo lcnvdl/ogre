@@ -257,6 +257,15 @@ namespace Ogre
         */
         virtual void destroyHardwareOcclusionQuery(HardwareOcclusionQuery *hq);
 
+        /** Create an object for measuring GPU time with timestamps.
+        @return null when the render system or the GPU does not support timestamp queries
+        */
+        virtual HardwareTimerQuery* createHardwareTimerQuery(void) { return NULL; }
+
+        /** Destroy a hardware timer query object.
+        */
+        void destroyHardwareTimerQuery(HardwareTimerQuery *query);
+
         /** Validates the options set for the rendering system, returning a message if there are problems.
         @note
         If the returned string is empty, there are no problems.
@@ -1194,6 +1203,9 @@ namespace Ogre
 
         typedef std::list<HardwareOcclusionQuery*> HardwareOcclusionQueryList;
         HardwareOcclusionQueryList mHwOcclusionQueries;
+
+        typedef std::list<HardwareTimerQuery*> HardwareTimerQueryList;
+        HardwareTimerQueryList mHwTimerQueries;
 
         std::array<bool, GPT_COUNT> mProgramBound;
 

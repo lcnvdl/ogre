@@ -201,3 +201,10 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 
 ### GLES2: PF_DEPTH32F como textura de profundidad
 - `RenderSystems/GLES2/src/OgreGLES2PixelFormat.cpp`: en la tabla de formatos con tamaño, `PF_DEPTH32F` pasa de `GL_NONE` a `{GL_DEPTH_COMPONENT, GL_FLOAT, GL_DEPTH_COMPONENT32F}` (GLES 3). Con `GL_NONE`, la profundidad de los compositores de Argon (`Argon/WaterRefraction`, `Argon/SceneDepth`) caía a una textura de color que nunca se escribe, y la refracción del agua y las partículas después del AO leían 0 en Android.
+
+### Main/GL3Plus/GLES2/D3D11: `HardwareTimerQuery` (tiempos de GPU)
+- `OgreHardwareTimerQuery.h`: `begin()` y `end()` emiten un timestamp de GPU cada uno (los intervalos se pueden anidar), `isStillOutstanding()` no bloquea y `pullElapsedMilliseconds(double*)` devuelve `false` si el intervalo no es válido. `RenderSystem::createHardwareTimerQuery()` es virtual y devuelve `NULL` por defecto (los render systems que Argon no usa no cambian); `destroyHardwareTimerQuery()` y la lista `mHwTimerQueries`, liberada en `shutdown()`, siguen el patrón de las occlusion queries.
+- GL3Plus: `glQueryCounter(GL_TIMESTAMP)`, con GL 3.3 o `GL_ARB_timer_query`.
+- GLES2: `glQueryCounterEXT(GL_TIMESTAMP_EXT)` solo con `GL_EXT_disjoint_timer_query`; descarta el intervalo si `GL_GPU_DISJOINT_EXT` está activo y recrea las queries al perder el contexto.
+- D3D11: dos `D3D11_QUERY_TIMESTAMP` por query y un `D3D11_QUERY_TIMESTAMP_DISJOINT` por frame (`D3D11TimerDisjoint`), que abre la primera query que empieza en el frame (`D3D11RenderSystem::_getTimerDisjoint`) y cierra `D3D11RenderWindowSwapChainBased::swapBuffers` antes del `Present` (`_closeTimerDisjoint`). Sin timer queries no se abre nada.
+- `Ogre.i`: `%include "OgreHardwareTimerQuery.h"` con `%apply double* OUTPUT { double* result }` y `%clear` justo después, para no cambiar `ScriptTranslator::getDouble`.

@@ -36,6 +36,7 @@ THE SOFTWARE.
 #include "OgreGLUtil.h"
 #include "OgreGLES2FBORenderTexture.h"
 #include "OgreGLES2HardwareOcclusionQuery.h"
+#include "OgreGLES2HardwareTimerQuery.h"
 #include "OgreGLVertexArrayObject.h"
 #include "OgreViewport.h"
 #include "OgreLogManager.h"
@@ -955,6 +956,16 @@ namespace Ogre {
         {
             return NULL;
         }
+    }
+
+    HardwareTimerQuery* GLES2RenderSystem::createHardwareTimerQuery(void)
+    {
+        if (!checkExtension("GL_EXT_disjoint_timer_query"))
+            return NULL;
+
+        GLES2HardwareTimerQuery* ret = new GLES2HardwareTimerQuery();
+        mHwTimerQueries.push_back(ret);
+        return ret;
     }
 
     void GLES2RenderSystem::_setPolygonMode(PolygonMode level)

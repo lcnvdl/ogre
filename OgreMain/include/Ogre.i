@@ -904,6 +904,9 @@ namespace Ogre { struct GpuLogicalIndexUse; class GpuSharedParametersUsage; }
 %apply unsigned int* OUTPUT { unsigned int* result };
 %ignore Ogre::HardwareOcclusionQuery::getLastQuerysPixelcount; // deprecated
 %include "OgreHardwareOcclusionQuery.h"
+%apply double* OUTPUT { double* result };
+%include "OgreHardwareTimerQuery.h"
+%clear double* result;
 SHARED_PTR(HardwareBuffer);
 %include "OgreHardwareBuffer.h"
 
