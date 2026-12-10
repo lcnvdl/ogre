@@ -198,3 +198,6 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.
+
+### GLES2: PF_DEPTH32F como textura de profundidad
+- `RenderSystems/GLES2/src/OgreGLES2PixelFormat.cpp`: en la tabla de formatos con tamaño, `PF_DEPTH32F` pasa de `GL_NONE` a `{GL_DEPTH_COMPONENT, GL_FLOAT, GL_DEPTH_COMPONENT32F}` (GLES 3). Con `GL_NONE`, la profundidad de los compositores de Argon (`Argon/WaterRefraction`, `Argon/SceneDepth`) caía a una textura de color que nunca se escribe, y la refracción del agua y las partículas después del AO leían 0 en Android.
