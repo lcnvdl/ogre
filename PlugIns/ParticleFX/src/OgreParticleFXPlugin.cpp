@@ -44,6 +44,7 @@ THE SOFTWARE.
 #include "OgreRotationAffectorFactory.h"
 #include "OgreDirectionRandomiserAffectorFactory.h"
 #include "OgreDeflectorPlaneAffectorFactory.h"
+#include "OgreNoiseAffectorFactory.h"
 #include "OgreTextureAnimatorAffector.h"
 
 namespace Ogre 
@@ -141,6 +142,11 @@ namespace Ogre
 
         // DeflectorPlaneAffector
         pAffFact = OGRE_NEW DeflectorPlaneAffectorFactory();
+        ParticleSystemManager::getSingleton().addAffectorFactory(pAffFact);
+        mAffectorFactories.push_back(pAffFact);
+
+        // NoiseAffector
+        pAffFact = OGRE_NEW NoiseAffectorFactory();
         ParticleSystemManager::getSingleton().addAffectorFactory(pAffFact);
         mAffectorFactories.push_back(pAffFact);
 
