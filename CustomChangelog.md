@@ -203,6 +203,11 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - `AssimpLoader`: opciones `maximumTextureSize` (0 = enteras) y `textureFilter` (número de `Image::Filter`), para las texturas embebidas y las que el modelo nombra por archivo. Sin la opción, carga como antes. Si la textura existe con otro límite, reemplaza su contenido y conserva el recurso.
 - API nueva en los bindings: hay que recompilar y regenerar SWIG. Test: `Image.LimitSize` en `Tests/OgreMain/src/General.cpp`. Compilado y probado en Windows (D3D11); Linux y Android sin compilar.
 
+### D3D11: clave de la caché de microcódigo con los includes resueltos (`OgreD3D11HLSLProgram.cpp`)
+- `prepareImpl` resuelve los `#include` antes de buscar en la caché. Antes los resolvía `compileMicrocode`, después de buscar y antes de guardar, así que un shader con includes se guardaba con una clave y se buscaba con otra: nunca se encontraba y se recompilaba en cada arranque. GL ya los resolvía antes.
+- `getNameForMicrocodeCache` suma a la clave los defines, el punto de entrada y las opciones `column_major_matrices` y `enable_backwards_compatibility`: sin eso, cambiar un define en un `.program` usaba el bytecode viejo.
+- Sin cambios de API: basta con recompilar `RenderSystem_Direct3D11` y copiar la DLL. Un `cache.bin` anterior sigue siendo válido, pero sus entradas no se usan. Probado en Argon (Walkers): arranque de 27 s a 7 s con la caché.
+
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.
 
