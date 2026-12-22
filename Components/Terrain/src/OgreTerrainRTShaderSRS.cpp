@@ -215,6 +215,28 @@ bool TerrainSurface::createCpuSubPrograms(ProgramSet* programSet)
     auto uvPS = psMain->resolveInputParameter(uvVS);
     uvPS->setHighP(true);
 
+    // Argon: triplanar layers need the object space position (for the height) and the terrain normal of the pixel
+    bool hasTriplanarLayer = false;
+    if (!mForCompositeMap && mTerrain->getAlignment() == Terrain::ALIGN_X_Z)
+    {
+        for (int l = 0; l < mTerrain->getLayerCount(); ++l)
+            hasTriplanarLayer = hasTriplanarLayer || mTerrain->isLayerTriplanar(l);
+    }
+
+    ParameterPtr objectPositionPS;
+    if (hasTriplanarLayer)
+    {
+        auto vsObjectPosition = vsMain->getLocalParameter(Parameter::SPC_POSITION_OBJECT_SPACE);
+        if (!vsObjectPosition)
+            vsObjectPosition = vsMain->getInputParameter(Parameter::SPC_POSITION_OBJECT_SPACE);
+        OgreAssert(vsObjectPosition, "TerrainTransform did not provide the object space position");
+        auto vsOutObjectPosition = vsMain->resolveOutputParameter(Parameter::SPC_POSITION_OBJECT_SPACE, GCT_FLOAT4);
+        vsMain->getStage(FFP_VS_TEXTURING).assign(In(vsObjectPosition).xyz(), Out(vsOutObjectPosition).xyz());
+        vsMain->getStage(FFP_VS_TEXTURING).assign(In(1.0f), Out(vsOutObjectPosition).w());
+        objectPositionPS = psMain->resolveInputParameter(vsOutObjectPosition);
+        objectPositionPS->setHighP(true);
+    }
+
     for(auto& uvMul : mUVMul)
     {
         uvMul = psProgram->resolveParameter(GCT_FLOAT4, "uvMul");
@@ -244,6 +266,12 @@ bool TerrainSurface::createCpuSubPrograms(ProgramSet* programSet)
     auto stage = psMain->getStage(FFP_PS_COLOUR_BEGIN);
     stage.assign(Vector4(1), outDiffuse); // FFPColour logic
     stage.callFunction("SGX_FetchNormal", globalNormal, uvPS, normal);
+    ParameterPtr objectNormal;
+    if (hasTriplanarLayer)
+    {
+        objectNormal = psMain->resolveLocalParameter(GCT_FLOAT3, "objectNormal");
+        stage.assign(normal, objectNormal);
+    }
     stage.callBuiltin("mul", ITMat, normal, normal);
 
     auto psSpecular = psMain->resolveLocalParameter(Parameter::SPC_COLOR_SPECULAR);
@@ -269,6 +297,13 @@ bool TerrainSurface::createCpuSubPrograms(ProgramSet* programSet)
         auto blendWeight = l == 0 ? In(1.0f) : In(blendWeights[(l - 1) / 4]).mask(channel[(l - 1) % 4]);
         auto difftex = psProgram->resolveParameter(GCT_SAMPLER2D, "difftex", texUnit++);
         std::vector<Operand> args = {blendWeight, In(uvPS), In(mUVMul[l/4]).mask(channel[l % 4])};
+        bool triplanar = hasTriplanarLayer && mTerrain->isLayerTriplanar(l);
+        if (triplanar)
+        {
+            args.push_back(In(objectPositionPS).y());
+            args.push_back(In(float(1.0 / mTerrain->getWorldSize())));
+            args.push_back(In(objectNormal));
+        }
         if (mUseNormalMapping)
         {
             if (mUseParallaxMapping)
@@ -284,7 +319,7 @@ bool TerrainSurface::createCpuSubPrograms(ProgramSet* programSet)
         }
         args.push_back(In(difftex));
         args.push_back(Out(diffuseSpec));
-        stage.callFunction("blendTerrainLayer", {args});
+        stage.callFunction(triplanar ? "blendTerrainLayerTriplanar" : "blendTerrainLayer", {args});
     }
 
     if(mUseNormalMapping)

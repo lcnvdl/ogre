@@ -299,9 +299,11 @@ namespace Ogre
             Real worldSize;
             /// List of texture names to import; must match with TerrainLayerDeclaration
             StringVector textureNames;
+            /// Whether the layer is projected along the three axes so it does not stretch on steep slopes
+            bool triplanar;
 
             LayerInstance()
-                : worldSize(100) {}
+                : worldSize(100), triplanar(false) {}
         };
         typedef std::vector<LayerInstance> LayerInstanceList;
 
@@ -1027,6 +1029,18 @@ namespace Ogre
         @param index The layer index.
         */
         Real getLayerUVMultiplier(uint8 index) const;
+
+        /** Whether the textures of a layer are projected along the three axes (triplanar),
+            so they keep their scale on steep slopes instead of stretching.
+        @param index The layer index.
+        */
+        bool isLayerTriplanar(uint8 index) const;
+        /** Whether the textures of a layer are projected along the three axes (triplanar).
+            Changing it regenerates the material.
+        @param index The layer index.
+        @param triplanar Whether to use the triplanar projection
+        */
+        void setLayerTriplanar(uint8 index, bool triplanar);
 
         /** Get the name of the texture bound to a given index within a given layer.
         See the LayerDeclaration for a list of sampelrs within a layer.

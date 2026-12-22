@@ -212,6 +212,11 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - `SM2Profile::setLightCount(int32)` y `getLightCount()` cambian la cantidad de luces del render state principal (antes fija en 1, la direccional) y regeneran el material si cambia. El valor inicial pasa de 1 a 8, como el `max_lights` de `Argon/Standard`, y el pase de alto detalle fija `setMaxSimultaneousLights` con ese valor para recibir 16 o 32. El composite map y la técnica de bajo detalle siguen con una luz. Lo usa Argon para `maxLights` de `Terrain:Load`, para que las luces puntuales y los spots iluminen el suelo.
 - API nueva en los bindings: hay que recompilar y regenerar SWIG. Probado en Linux (GL3+); Android compilado, sin probar en el teléfono; Windows sin recompilar todavía.
 
+### Terrain: capas triplanares (`OgreTerrain.h/.cpp`, `OgreTerrainRTShaderSRS.cpp`)
+- `Terrain::LayerInstance` suma `triplanar` (falso por defecto), con `Terrain::isLayerTriplanar` y `setLayerTriplanar`, que regenera el material. No se guarda en el formato serializado del terreno.
+- `TerrainSurface`: si alguna capa es triplanar (y la alineación es `ALIGN_X_Z`, y no es el composite map), pasa la posición en espacio de objeto del vertex al pixel shader, guarda la normal del terreno antes de llevarla a espacio de vista y, en esas capas, llama a `blendTerrainLayerTriplanar` con la altura, `1 / worldSize` y esa normal. Las demás capas siguen llamando a `blendTerrainLayer`, así que un `TerrainSurface.glsl` viejo sigue andando mientras ninguna capa sea triplanar. El shader vive en Argon (`OgreMedia/Terrain/TerrainSurface.glsl`).
+- API nueva en los bindings: hay que recompilar y regenerar SWIG (tocar `OgreTerrain.i` para que se regenere). Probado en Linux (GL3+); Windows y Android sin recompilar.
+
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.
 

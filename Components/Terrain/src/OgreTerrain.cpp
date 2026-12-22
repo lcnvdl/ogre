@@ -1712,6 +1712,21 @@ namespace Ogre
         }
     }
     //---------------------------------------------------------------------
+    bool Terrain::isLayerTriplanar(uint8 index) const
+    {
+        return index < mLayers.size() && mLayers[index].triplanar;
+    }
+    //---------------------------------------------------------------------
+    void Terrain::setLayerTriplanar(uint8 index, bool triplanar)
+    {
+        if (index < mLayers.size() && mLayers[index].triplanar != triplanar)
+        {
+            mLayers[index].triplanar = triplanar;
+            mMaterialDirty = true;
+            mModified = true;
+        }
+    }
+    //---------------------------------------------------------------------
     Real Terrain::getLayerUVMultiplier(uint8 index) const
     {
         if (index < mLayerUVMultiplier.size())
