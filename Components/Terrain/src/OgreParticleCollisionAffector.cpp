@@ -31,6 +31,7 @@ THE SOFTWARE.
 #include "OgreParticleAffectorFactory.h"
 #include "OgreNode.h"
 #include "OgreStringConverter.h"
+#include "OgreQuaternion.h"
 
 #include <algorithm>
 
@@ -175,6 +176,71 @@ namespace Ogre
             }
         };
 
+        class CmdBounceMin : public ParamCommand
+        {
+        public:
+            String doGet(const void* target) const override
+            {
+                return StringConverter::toString(static_cast<const ParticleCollisionAffector*>(target)->getBounceMin());
+            }
+            void doSet(void* target, const String& value) override
+            {
+                static_cast<ParticleCollisionAffector*>(target)->setBounceMin(StringConverter::parseReal(value));
+            }
+        };
+
+        class CmdBounceMax : public ParamCommand
+        {
+        public:
+            String doGet(const void* target) const override
+            {
+                return StringConverter::toString(static_cast<const ParticleCollisionAffector*>(target)->getBounceMax());
+            }
+            void doSet(void* target, const String& value) override
+            {
+                static_cast<ParticleCollisionAffector*>(target)->setBounceMax(StringConverter::parseReal(value));
+            }
+        };
+
+        class CmdDampenMin : public ParamCommand
+        {
+        public:
+            String doGet(const void* target) const override
+            {
+                return StringConverter::toString(static_cast<const ParticleCollisionAffector*>(target)->getDampenMin());
+            }
+            void doSet(void* target, const String& value) override
+            {
+                static_cast<ParticleCollisionAffector*>(target)->setDampenMin(StringConverter::parseReal(value));
+            }
+        };
+
+        class CmdDampenMax : public ParamCommand
+        {
+        public:
+            String doGet(const void* target) const override
+            {
+                return StringConverter::toString(static_cast<const ParticleCollisionAffector*>(target)->getDampenMax());
+            }
+            void doSet(void* target, const String& value) override
+            {
+                static_cast<ParticleCollisionAffector*>(target)->setDampenMax(StringConverter::parseReal(value));
+            }
+        };
+
+        class CmdScatter : public ParamCommand
+        {
+        public:
+            String doGet(const void* target) const override
+            {
+                return StringConverter::toString(static_cast<const ParticleCollisionAffector*>(target)->getScatter().valueDegrees());
+            }
+            void doSet(void* target, const String& value) override
+            {
+                static_cast<ParticleCollisionAffector*>(target)->setScatter(Degree(StringConverter::parseReal(value)));
+            }
+        };
+
         class CmdLifetimeLoss : public ParamCommand
         {
         public:
@@ -220,6 +286,11 @@ namespace Ogre
         CmdTerrainEnabled msTerrainEnabledCmd;
         CmdBounce msBounceCmd;
         CmdDampen msDampenCmd;
+        CmdBounceMin msBounceMinCmd;
+        CmdBounceMax msBounceMaxCmd;
+        CmdDampenMin msDampenMinCmd;
+        CmdDampenMax msDampenMaxCmd;
+        CmdScatter msScatterCmd;
         CmdLifetimeLoss msLifetimeLossCmd;
         CmdMinKillSpeed msMinKillSpeedCmd;
         CmdRadius msRadiusCmd;
@@ -246,8 +317,11 @@ namespace Ogre
         , mPlanePoint(Vector3::ZERO)
         , mPlaneNormal(Vector3::UNIT_Y)
         , mTerrainEnabled(false)
-        , mBounce(0.5f)
-        , mDampen(0)
+        , mBounceMin(0.5f)
+        , mBounceMax(0.5f)
+        , mDampenMin(0)
+        , mDampenMax(0)
+        , mScatter(0)
         , mLifetimeLoss(0)
         , mMinKillSpeed(0)
         , mRadius(0)
@@ -264,6 +338,11 @@ namespace Ogre
             dictionary->addParameter(ParameterDef("terrain_enabled", "Whether particles collide with the loaded terrains.", PT_BOOL), &msTerrainEnabledCmd);
             dictionary->addParameter(ParameterDef("bounce", "Fraction of the speed into the surface that is reflected.", PT_REAL), &msBounceCmd);
             dictionary->addParameter(ParameterDef("dampen", "Fraction of the speed lost on each collision.", PT_REAL), &msDampenCmd);
+            dictionary->addParameter(ParameterDef("bounce_min", "Minimum bounce, picked at random on each collision.", PT_REAL), &msBounceMinCmd);
+            dictionary->addParameter(ParameterDef("bounce_max", "Maximum bounce, picked at random on each collision.", PT_REAL), &msBounceMaxCmd);
+            dictionary->addParameter(ParameterDef("dampen_min", "Minimum dampen, picked at random on each collision.", PT_REAL), &msDampenMinCmd);
+            dictionary->addParameter(ParameterDef("dampen_max", "Maximum dampen, picked at random on each collision.", PT_REAL), &msDampenMaxCmd);
+            dictionary->addParameter(ParameterDef("scatter", "Maximum angle, in degrees, that each bounce turns the velocity around the surface normal.", PT_REAL), &msScatterCmd);
             dictionary->addParameter(ParameterDef("lifetime_loss", "Fraction of the total lifetime lost on each collision.", PT_REAL), &msLifetimeLossCmd);
             dictionary->addParameter(ParameterDef("min_kill_speed", "Particles slower than this after a collision are removed.", PT_REAL), &msMinKillSpeedCmd);
             dictionary->addParameter(ParameterDef("radius", "Distance to the surface at which a particle collides.", PT_REAL), &msRadiusCmd);
@@ -379,12 +458,21 @@ namespace Ogre
         Real normalSpeed = velocity.dotProduct(normal);
         if (normalSpeed < 0)
         {
+            Real bounce = pickInRange(mBounceMin, mBounceMax);
+            Real dampen = pickInRange(mDampenMin, mDampenMax);
             Vector3 normalVelocity = normal * normalSpeed;
-            velocity = (velocity - normalVelocity * (1 + mBounce)) * (1 - mDampen);
+            velocity = (velocity - normalVelocity * (1 + bounce)) * (1 - dampen);
             Real outwardSpeed = velocity.dotProduct(normal);
             if (outwardSpeed < RESTING_SPEED)
             {
                 velocity -= normal * outwardSpeed;
+            }
+            // Only real bounces scatter: a particle resting or sliding on the surface collides on every
+            // frame, and turning it each time would make it wander.
+            else if (mScatter.valueDegrees() > 0)
+            {
+                Degree angle(Math::RangeRandom(-mScatter.valueDegrees(), mScatter.valueDegrees()));
+                velocity = Quaternion(angle, normal) * velocity;
             }
 
             if (mLifetimeLoss > 0)
@@ -400,6 +488,11 @@ namespace Ogre
 
         particle->mDirection = velocity;
         particle->mPosition = contact - velocity * (timeElapsed * contactFraction);
+    }
+
+    Real ParticleCollisionAffector::pickInRange(Real minimum, Real maximum)
+    {
+        return minimum < maximum ? Math::RangeRandom(minimum, maximum) : minimum;
     }
 
     void ParticleCollisionAffector::registerFactory()

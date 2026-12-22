@@ -45,7 +45,10 @@ namespace Ogre
         follows the Unity collision module (bounce, dampen, lifetime loss and minimum kill speed).
 
         Parameters: plane_enabled, plane_point, plane_normal (in the space of the parent node),
-        terrain_enabled, bounce, dampen, lifetime_loss, min_kill_speed and radius.
+        terrain_enabled, bounce (or bounce_min and bounce_max), dampen (or dampen_min and dampen_max),
+        scatter, lifetime_loss, min_kill_speed and radius. With a range, each collision picks a value
+        at random. With scatter, in degrees, each bounce turns the reflected velocity around the
+        surface normal by a random angle up to that value, as if the surface were rough.
 
         It lives in the Terrain component because it samples Ogre::Terrain; every Terrain registers
         itself while it exists. Call registerFactory once, after the Root is created, before using it.
@@ -65,10 +68,24 @@ namespace Ogre
         const Vector3& getPlaneNormal() const { return mPlaneNormal; }
         void setTerrainEnabled(bool enabled) { mTerrainEnabled = enabled; }
         bool getTerrainEnabled() const { return mTerrainEnabled; }
-        void setBounce(Real bounce) { mBounce = bounce; }
-        Real getBounce() const { return mBounce; }
-        void setDampen(Real dampen) { mDampen = dampen; }
-        Real getDampen() const { return mDampen; }
+        /// Sets the minimum and the maximum bounce to the same value.
+        void setBounce(Real bounce) { mBounceMin = bounce; mBounceMax = bounce; }
+        /// Returns the minimum bounce.
+        Real getBounce() const { return mBounceMin; }
+        void setBounceMin(Real bounce) { mBounceMin = bounce; }
+        Real getBounceMin() const { return mBounceMin; }
+        void setBounceMax(Real bounce) { mBounceMax = bounce; }
+        Real getBounceMax() const { return mBounceMax; }
+        /// Sets the minimum and the maximum dampen to the same value.
+        void setDampen(Real dampen) { mDampenMin = dampen; mDampenMax = dampen; }
+        /// Returns the minimum dampen.
+        Real getDampen() const { return mDampenMin; }
+        void setDampenMin(Real dampen) { mDampenMin = dampen; }
+        Real getDampenMin() const { return mDampenMin; }
+        void setDampenMax(Real dampen) { mDampenMax = dampen; }
+        Real getDampenMax() const { return mDampenMax; }
+        void setScatter(const Degree& scatter) { mScatter = scatter; }
+        const Degree& getScatter() const { return mScatter; }
         void setLifetimeLoss(Real lifetimeLoss) { mLifetimeLoss = lifetimeLoss; }
         Real getLifetimeLoss() const { return mLifetimeLoss; }
         void setMinKillSpeed(Real speed) { mMinKillSpeed = speed; }
@@ -88,8 +105,11 @@ namespace Ogre
         Vector3 mPlanePoint;
         Vector3 mPlaneNormal;
         bool mTerrainEnabled;
-        Real mBounce;
-        Real mDampen;
+        Real mBounceMin;
+        Real mBounceMax;
+        Real mDampenMin;
+        Real mDampenMax;
+        Degree mScatter;
         Real mLifetimeLoss;
         Real mMinKillSpeed;
         Real mRadius;
@@ -97,6 +117,7 @@ namespace Ogre
         void collideWithPlane(ParticleSystem* pSystem, Real timeElapsed);
         void collideWithTerrain(ParticleSystem* pSystem, Real timeElapsed);
         void respond(Particle* particle, const Vector3& contact, const Vector3& normal, Real contactFraction, Real timeElapsed) const;
+        static Real pickInRange(Real minimum, Real maximum);
     };
     /** @} */
     /** @} */

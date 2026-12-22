@@ -176,6 +176,11 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - Va en el componente Terrain porque lee `Ogre::Terrain`: cada `Terrain` se registra en el constructor y se quita en el destructor. La fábrica es estática (no la borra nadie) y se registra con `ParticleCollisionAffector::registerFactory()`, expuesto en `OgreTerrain.i`.
 - API nueva en el componente Terrain y en los bindings: hay que recompilar y regenerar SWIG. Lo usa Argon para `collision` en `ParticleEffect.Define`. Probado en Linux (GL3+); Android compilado; Windows sin recompilar todavía.
 
+### Terrain: desvío al azar y rangos en el affector `Collision` (`OgreParticleCollisionAffector.h/.cpp`)
+- `scatter` (grados): en cada rebote, gira la velocidad reflejada alrededor de la normal un ángulo al azar de hasta ese valor, como una superficie rugosa. No se aplica a las partículas apoyadas o que se deslizan, que chocan en cada frame.
+- `bounce_min`/`bounce_max` y `dampen_min`/`dampen_max`: se sortea un valor en cada choque. `bounce` y `dampen` fijan el mínimo y el máximo juntos.
+- API nueva en los bindings: hay que recompilar y regenerar SWIG. Lo usa Argon para `collision.scatter` y los rangos de `bounce`/`dampen`. Probado en Linux (GL3+); Windows y Android sin recompilar.
+
 ### ParticleFX: affector de ruido suave (`OgreNoiseAffector.h/.cpp`, `OgreNoiseAffectorFactory.h`, `OgreParticleFXPlugin.cpp`)
 - Affector nuevo `Noise` (`NoiseAffector`): mueve las partículas por un campo de curl noise (rotor de tres canales de value noise 3D con derivadas analíticas), con `strength`, `frequency` y `scroll_speed`, como el módulo Noise de Unity. Desplaza la posición sin tocar la dirección, así que el movimiento es continuo (a diferencia de `DirectionRandomiser`) y las partículas no se amontonan.
 - Lo registra el plugin ParticleFX, así que no hay API nueva en los bindings. Lo usa Argon para `noise` en `ParticleEffect.Define`.
