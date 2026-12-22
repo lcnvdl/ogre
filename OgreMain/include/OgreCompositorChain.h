@@ -240,6 +240,7 @@ namespace Ogre {
         String mOldMaterialScheme;
         /// Store old shadows enabled flag
         bool mOldShadowsEnabled;
+        bool mOldSkiesEnabled;
 
     };
     /** @} */

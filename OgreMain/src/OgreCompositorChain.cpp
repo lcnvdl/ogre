@@ -395,6 +395,9 @@ void CompositorChain::preTargetOperation(CompositorInstance::TargetOperation &op
     /// Set shadows enabled
     mOldShadowsEnabled = vp->getShadowsEnabled();
     vp->setShadowsEnabled(op.shadowsEnabled);
+    /// The viewports of the intermediate textures follow the skies setting of the chain's viewport
+    mOldSkiesEnabled = vp->getSkiesEnabled();
+    vp->setSkiesEnabled(mViewport->getSkiesEnabled());
     /// XXX TODO
     //vp->setClearEveryFrame( true );
     //vp->setOverlaysEnabled( false );
@@ -416,6 +419,7 @@ void CompositorChain::postTargetOperation(CompositorInstance::TargetOperation &o
     vp->setVisibilityMask(mOldVisibilityMask);
     vp->setMaterialScheme(mOldMaterialScheme);
     vp->setShadowsEnabled(mOldShadowsEnabled);
+    vp->setSkiesEnabled(mOldSkiesEnabled);
 }
 //-----------------------------------------------------------------------
 void CompositorChain::postViewportUpdate(const RenderTargetViewportEvent& evt)
