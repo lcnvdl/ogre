@@ -103,6 +103,14 @@ namespace Ogre
             /** Whether to support specular mapping per layer in the shader (default true). 
             */
             void setLayerSpecularMappingEnabled(bool enabled);
+            /** How many lights the high detail technique lights each pixel with, the nearest
+                ones first (default 8). The composite map still bakes only the first light.
+            */
+            int32 getLightCount() const;
+            /** How many lights the high detail technique lights each pixel with, the nearest
+                ones first (default 8). The composite map still bakes only the first light.
+            */
+            void setLightCount(int32 lightCount);
 
 
             /** Whether to use PSSM support dynamic texture shadows, and if so the 

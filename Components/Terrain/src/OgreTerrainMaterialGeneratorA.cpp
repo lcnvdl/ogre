@@ -88,7 +88,7 @@ namespace Ogre
         }
 
         mMainRenderState.reset(new RenderState());
-        mMainRenderState->setLightCount(1);
+        mMainRenderState->setLightCount(8);
         mMainRenderState->addTemplateSubRenderStates(
             {"TerrainTransform", "TerrainSurface", SRS_PER_PIXEL_LIGHTING, SRS_FOG});
     }
@@ -153,6 +153,23 @@ namespace Ogre
         if (enabled != mLayerSpecularMappingEnabled)
         {
             mLayerSpecularMappingEnabled = enabled;
+            mParent->_markChanged();
+        }
+    }
+    //---------------------------------------------------------------------
+    int32 TerrainMaterialGeneratorA::SM2Profile::getLightCount() const
+    {
+        auto renderState = static_cast<TerrainMaterialGeneratorA*>(mParent)->getMainRenderState();
+        return renderState ? renderState->getLightCount() : 0;
+    }
+    //---------------------------------------------------------------------
+    void TerrainMaterialGeneratorA::SM2Profile::setLightCount(int32 lightCount)
+    {
+        auto renderState = static_cast<TerrainMaterialGeneratorA*>(mParent)->getMainRenderState();
+        lightCount = std::max(lightCount, int32(1));
+        if (renderState && renderState->getLightCount() != lightCount)
+        {
+            renderState->setLightCount(lightCount);
             mParent->_markChanged();
         }
     }
@@ -296,6 +313,7 @@ namespace Ogre
         auto mainRenderState = std::make_shared<TargetRenderState>();
         auto tplRS = static_cast<TerrainMaterialGeneratorA*>(mParent)->getMainRenderState();
         mainRenderState->setLightCount(tplRS->getLightCount());
+        pass->setMaxSimultaneousLights(static_cast<unsigned short>(tplRS->getLightCount()));
         mainRenderState->setHaveAreaLights(tplRS->haveAreaLights());
 
         if(auto surface = tplRS->getSubRenderState("TerrainSurface"))

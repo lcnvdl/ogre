@@ -135,7 +135,7 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 ### Terrain: ambiente hemisférico (`OgreTerrainRTShaderSRS.cpp`, `Media/Terrain/TerrainSurface.glsl`)
 - `TerrainSurface::createCpuSubPrograms` llama a `applyHemisphereAmbient(normal, viewMatrix, derivedAmbient, outDiffuse)` en la etapa `FFP_PS_COLOUR_BEGIN + 2`, después de la iluminación por píxel, para escalar el ambiente plano de la escena según la componente vertical de la normal (cielo arriba, suelo de costado o abajo).
 - En `Media/Terrain/TerrainSurface.glsl` del fork los factores `TERRAIN_AMBIENT_SKY` y `TERRAIN_AMBIENT_GROUND` valen 1 (sin cambio visible); Argon usa su propia copia del archivo con valores reales. Un `TerrainSurface.glsl` sin la función no compila con este cambio.
-- No cambia la API pública: basta con recompilar `OgreTerrain` y copiar la DLL. Probado en Windows con D3D11 (2026-11-21); Linux y Android sin recompilar todavía.
+- No cambia la API pública: basta con recompilar `OgreTerrain` y copiar la DLL. Probado en Windows con D3D11 (2026-11-21); Linux compilado; Android compilado (2026-12-22), sin probar en el teléfono.
 
 ### Media: niebla con inicio y opacidad máxima (`Media/RTShaderLib/FFPLib_Fog.glsl`)
 - En los modos exponenciales, `FFP_FogFactor` cuenta la distancia desde `fogParams.y` (el inicio lineal, que Ogre ignoraba en esos modos), así lo cercano queda sin niebla.
@@ -144,7 +144,7 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 
 ### Terrain: alfa opaco (`OgreTerrainRTShaderSRS.cpp`)
 - En `FFP_PS_TEXTURING`, `outDiffuse` se multiplicaba por `diffuseSpec` con las cuatro componentes, y el alfa de `diffuseSpec` es el mapa especular de las capas. El terreno escribía ese especular en el alfa de la escena; Argon usa un alfa menor que 0,1 para marcar el pasto, y su GTAO/SSAO salteaba el terreno y no lo usaba como oclusor. Ahora se multiplica solo `xyz` y el alfa queda en 1. El especular sigue llegando por la etapa de `TVC_SPECULAR`.
-- No cambia la API pública: basta con recompilar `OgreTerrain` y copiar la DLL. Linux y Android sin recompilar todavía.
+- No cambia la API pública: basta con recompilar `OgreTerrain` y copiar la DLL. Linux compilado; Android compilado (2026-12-22), sin probar en el teléfono.
 
 ### Main: casters lejanos hacia la luz en las cascadas estables (`OgreShadowCameraSetupStableCSM.h/.cpp`)
 - `StableCSMShadowCameraSetup::setCasterExtrusion(distance)` (0 por defecto, sin cambios) extiende la cámara de culling de cada cascada esa distancia hacia la luz. La cámara de sombra se aleja de la cascada solo medio rango de clip de la luz, así que con un sol bajo los casters altos más lejos quedaban afuera, y como la cascada sigue a la dirección de la vista, su sombra aparecía o desaparecía al girar la cámara. Los casters de más allá del near plane se aplastan contra él: Ogre activa el depth clamp del render system para las direccionales, y Argon también lo hace en sus vertex programs de caster para GLES.
@@ -207,6 +207,10 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - `prepareImpl` resuelve los `#include` antes de buscar en la caché. Antes los resolvía `compileMicrocode`, después de buscar y antes de guardar, así que un shader con includes se guardaba con una clave y se buscaba con otra: nunca se encontraba y se recompilaba en cada arranque. GL ya los resolvía antes.
 - `getNameForMicrocodeCache` suma a la clave los defines, el punto de entrada y las opciones `column_major_matrices` y `enable_backwards_compatibility`: sin eso, cambiar un define en un `.program` usaba el bytecode viejo.
 - Sin cambios de API: basta con recompilar `RenderSystem_Direct3D11` y copiar la DLL. Un `cache.bin` anterior sigue siendo válido, pero sus entradas no se usan. Probado en Argon (Walkers): arranque de 27 s a 7 s con la caché.
+
+### Terrain: cantidad de luces del perfil (`OgreTerrainMaterialGeneratorA.h/.cpp`)
+- `SM2Profile::setLightCount(int32)` y `getLightCount()` cambian la cantidad de luces del render state principal (antes fija en 1, la direccional) y regeneran el material si cambia. El valor inicial pasa de 1 a 8, como el `max_lights` de `Argon/Standard`, y el pase de alto detalle fija `setMaxSimultaneousLights` con ese valor para recibir 16 o 32. El composite map y la técnica de bajo detalle siguen con una luz. Lo usa Argon para `maxLights` de `Terrain:Load`, para que las luces puntuales y los spots iluminen el suelo.
+- API nueva en los bindings: hay que recompilar y regenerar SWIG. Probado en Linux (GL3+); Android compilado, sin probar en el teléfono; Windows sin recompilar todavía.
 
 ### Herramientas locales (`51c7ecab9`)
 - `CLAUDE.md` y scripts `build*.bat` (sin trackear salvo `CLAUDE.md`). Este `CustomChangelog.md`, referenciado desde `CLAUDE.md`.
