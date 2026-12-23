@@ -91,6 +91,9 @@ NativeWindowPair ApplicationContextSDL::createWindow(const Ogre::String& name, O
     // allocates the backbuffer in pixels using contentScalingFactor.
     flags |= SDL_WINDOW_ALLOW_HIGHDPI;
 #endif
+    // a window that is never shown, for automated runs that still render and read back frames
+    if (Ogre::StringConverter::parseBool(miscParams["hidden"]))
+        flags |= SDL_WINDOW_HIDDEN;
     int d = Ogre::StringConverter::parseInt(miscParams["monitorIndex"], 1) - 1;
     ret.native =
         SDL_CreateWindow(p.name.c_str(), SDL_WINDOWPOS_UNDEFINED_DISPLAY(d),

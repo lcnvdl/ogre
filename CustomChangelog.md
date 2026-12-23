@@ -52,6 +52,10 @@ Cambios propios de este fork (`origin` = `lcnvdl/ogre`) respecto de Ogre oficial
 - Argon lo llama al terminar el primer frame si la ventana está en modo ventana, porque a veces arrancaba detrás de otras ventanas.
 - SWIG no regenera los bindings de Bites al cambiar solo el header: hubo que tocar `Components/Bites/include/OgreBites.i` antes de compilar.
 
+### Bites: ventana oculta con el parámetro `hidden` (`OgreApplicationContextSDL.cpp`)
+- `ApplicationContextSDL::createWindow` agrega `SDL_WINDOW_HIDDEN` si `miscParams["hidden"]` es verdadero. La ventana nunca se muestra, pero se renderiza igual y `writeContentsToFile` la captura (probado con GL3+ en X11). Ogre ignora `setHidden` en las ventanas externas, como la de SDL, así que el flag tiene que ir al crearla.
+- Argon lo pide en los tests E2E (`ArgonApplication.createWindow`, que es un director de SWIG). Solo cambia un `.cpp`: no hace falta regenerar los bindings.
+
 ### Main: archivo `Callback` para leer recursos a través del host (`657ed2305`)
 - Se compila siempre: la opción CMake `OGRE_ARGON_VFS` y la constante `USE_ARGON_VFS` (`OgreBuildSettings.h`, `Ogre.i`) existieron mientras Argon podía volver al `FileSystem` y se quitaron el 2026-10-20 (fase 4 de "recursos a demanda" de Argon). Los bindings ya no exponen `USE_ARGON_VFS`. Un build ya configurado con la opción la ignora (CMake avisa de una variable sin usar).
 - `OgreCallbackArchive.h`/`.cpp` (nuevos): `CallbackArchiveFactory` (tipo `"Callback"`) y, privados en el `.cpp`, `CallbackArchive` y `CallbackDataStream`. Los archivos los entrega la aplicación con una tabla `CallbackArchiveFunctions` de punteros a función (`open`, `read`, `seek`, `tell`, `getLength`, `close`, `exists`, `list`); el `DataStream` pide los bytes a medida que Ogre los lee. Es genérico: no sabe nada de Argon ni de cifrado.
